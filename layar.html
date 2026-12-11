@@ -80,16 +80,36 @@
                 <p id="tampilJawaban" class="text-5xl font-extrabold text-emerald-900 text-center"></p>
             </div>
         </div>
+		
+		
+		<!-- VIEW 4: PAPAN URUTAN SOAL -->
+        <div id="viewPapanSoal" class="absolute inset-0 hidden flex flex-col justify-center items-center px-6 sm:px-12 z-30 pt-24 pb-8">
+            <div class="text-slate-400 font-black tracking-[0.2em] uppercase mb-6 text-xl sm:text-2xl">Pilih Nomor Soal</div>
+            
+            <!-- Grid Nomor Soal Otomatis -->
+            <div id="gridNomorSoal" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 sm:gap-6 w-full max-w-4xl max-h-[65vh] overflow-y-auto p-2"></div>
+            
+            <!-- Keterangan Warna -->
+            <div class="flex items-center gap-6 mt-8 text-sm font-semibold text-slate-500">
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded-full bg-emerald-500 inline-block shadow-sm"></span>
+                    <span>Belum Dibuka</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded-full bg-slate-200 border border-slate-300 inline-block"></span>
+                    <span>Sudah Dibuka</span>
+                </div>
+            </div>
+        </div>
 
     </div>
 
-    <script>
-        // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (SAMA DENGAN app.js)
+<script>
         const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBIKM2fLzE-2m_GYcC2VQnqYAgRDBPhI_L4OyJ8Xge1m1mSDVDHDjPtPJGWAp9z3fP/exec";
 
         let localSantri = [];
         let localSoal = [];
-        let lastCommandId = null;
+        let lastCommandId = 0; // Diubah ke 0 agar bisa dibandingkan dengan <=
         let isFirstPoll = true;
         let intervalAcak;
 
@@ -111,7 +131,7 @@
         // 1. Muat Data Santri & Soal ke Layar
         async function fetchDataLayar() {
             try {
-                const res = await fetch(`${APPS_SCRIPT_URL}?action=getData`);
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getData&t=${Date.now()}`);
                 const result = await res.json();
                 if (result.success) {
                     localSantri = result.santri;
@@ -126,12 +146,13 @@
         // 2. Cek Perintah dari Server setiap 2 Detik (untuk 2 Perangkat)
         async function cekPerintahServer() {
             try {
-                const res = await fetch(`${APPS_SCRIPT_URL}?action=getCommand`);
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getCommand&t=${Date.now()}`);
                 const result = await res.json();
                 if (result.success && result.command) {
-                    // Saat layar baru dibuka, catat ID perintah terakhir agar tidak langsung memutar perintah lama
                     if (isFirstPoll) {
-                        lastCommandId = result.command.id;
+                        if (result.command.id > lastCommandId) {
+                            lastCommandId = result.command.id;
+                        }
                         isFirstPoll = false;
                         return;
                     }
@@ -151,29 +172,101 @@
             prosesPerintah(event.data);
         };
 
-        // 4. Eksekutor Perintah Utama
+        // Helper untuk menampilkan data santri final
+        function tampilkanDataSantriFinal(finalS, nomorFinal) {
+            const kartuSantri = document.getElementById('kartuSantri');
+            kartuSantri.classList.remove('blur-[1px]', 'opacity-80');
+            let finalImg = (finalS.foto && finalS.foto.startsWith('data:image')) ? finalS.foto : getAvatarUrl(finalS.nama);
+            
+            document.getElementById('fotoSantriCenter').src = finalImg; 
+            document.getElementById('namaSantriCenter').innerText = finalS.nama; 
+            document.getElementById('kelasSantriCenter').innerText = finalS.kelas; 
+            document.getElementById('nomorSantriCenter').innerText = nomorFinal;
+            document.getElementById('ortuSantriCenter').innerText = finalS.ortu || '-'; 
+            document.getElementById('alamatSantriCenter').innerText = finalS.alamat || '-'; 
+            document.getElementById('hobiSantriCenter').innerText = finalS.hobi || '-'; 
+            document.getElementById('citaSantriCenter').innerText = finalS.cita || '-';
+            
+            kartuSantri.classList.add('efek-final-card');
+            document.getElementById('nomorSantriCenter').classList.remove('bg-slate-800', 'border-white', 'text-white'); 
+            document.getElementById('nomorSantriCenter').classList.add('bg-amber-500', 'border-amber-200', 'text-slate-900');
+            
+            document.getElementById('miniFoto').src = finalImg; 
+            document.getElementById('miniNama').innerText = finalS.nama; 
+            document.getElementById('miniKelas').innerText = finalS.kelas; 
+            document.getElementById('miniNomor').innerText = nomorFinal;
+        }
+
+// 4. Eksekutor Perintah Utama
         function prosesPerintah(data) {
-            if (!data || (data.id && data.id === lastCommandId)) return;
+            if (!data || (data.id && data.id <= lastCommandId)) return;
             if (data.id) lastCommandId = data.id;
 
-            if (data.type === 'RELOAD_DATA') {
-                fetchDataLayar();
-                return;
-            }
+            if (data.type === 'RELOAD_DATA') { fetchDataLayar(); return; }
 
             const viewStandby = document.getElementById('viewStandby'); 
             const viewSantri = document.getElementById('viewSantri'); 
             const viewSoal = document.getElementById('viewSoal');
+            const viewPapanSoal = document.getElementById('viewPapanSoal');
             const headerMini = document.getElementById('headerMini'); 
             const areaJawaban = document.getElementById('areaJawaban'); 
             const kartuSantri = document.getElementById('kartuSantri');
 
-            if (data.type === 'ACAK_SANTRI') {
+            // === TAMPILKAN PAPAN URUTAN SOAL ===
+            if (data.type === 'TAMPIL_PAPAN_SOAL') {
+                if (localSoal.length === 0) return;
+                clearInterval(intervalAcak);
+
+                viewStandby.classList.add('hidden');
+                viewSantri.classList.add('hidden');
+                viewSoal.classList.add('hidden');
+                areaJawaban.classList.add('hidden');
+                headerMini.style.opacity = '1'; // Nama santri tetap tampil di pojok kanan atas
+
+                const grid = document.getElementById('gridNomorSoal');
+                grid.innerHTML = '';
+                const sudahTampil = data.sudahTampil || [];
+
+                localSoal.forEach((_, idx) => {
+                    const isSudah = sudahTampil.includes(idx);
+                    if (isSudah) {
+                        // Warna meredup untuk soal yang sudah dibuka
+                        grid.innerHTML += `
+                            <div class="bg-slate-100 border-2 border-slate-200 text-slate-400 rounded-2xl py-6 flex flex-col items-center justify-center opacity-50 scale-95 transition-all">
+                                <span class="text-4xl sm:text-5xl font-black">${idx + 1}</span>
+                                <span class="text-[11px] uppercase tracking-widest font-bold mt-1">Sudah</span>
+                            </div>`;
+                    } else {
+                        // Warna cerah & jelas untuk soal yang belum dibuka
+                        grid.innerHTML += `
+                            <div class="bg-gradient-to-br from-emerald-500 to-teal-600 border-2 border-emerald-400 text-white rounded-2xl py-6 flex flex-col items-center justify-center shadow-lg shadow-emerald-500/30 transition-all">
+                                <span class="text-4xl sm:text-5xl font-black drop-shadow-sm">${idx + 1}</span>
+                                <span class="text-[11px] uppercase tracking-widest font-bold mt-1 text-emerald-100">Tersedia</span>
+                            </div>`;
+                    }
+                });
+
+                viewPapanSoal.classList.remove('hidden');
+                viewPapanSoal.classList.add('fade-in');
+            }
+            // === BUKA MANUAL SANTRI ===
+            else if (data.type === 'TAMPIL_SANTRI_MANUAL') {
                 if (localSantri.length === 0) return;
                 const finalS = localSantri[data.targetIdx];
                 if (!finalS) { fetchDataLayar(); return; }
 
-                viewStandby.classList.add('hidden'); headerMini.style.opacity = '0'; viewSoal.classList.add('hidden'); areaJawaban.classList.add('hidden');
+                clearInterval(intervalAcak);
+                viewStandby.classList.add('hidden'); headerMini.style.opacity = '0'; viewSoal.classList.add('hidden'); viewPapanSoal.classList.add('hidden'); areaJawaban.classList.add('hidden');
+                viewSantri.classList.remove('hidden'); viewSantri.classList.add('fade-in');
+                tampilkanDataSantriFinal(finalS, data.nomorFinal);
+            }
+            // === ACAK SANTRI ===
+            else if (data.type === 'ACAK_SANTRI') {
+                if (localSantri.length === 0) return;
+                const finalS = localSantri[data.targetIdx];
+                if (!finalS) { fetchDataLayar(); return; }
+
+                viewStandby.classList.add('hidden'); headerMini.style.opacity = '0'; viewSoal.classList.add('hidden'); viewPapanSoal.classList.add('hidden'); areaJawaban.classList.add('hidden');
                 viewSantri.classList.remove('hidden'); viewSantri.classList.add('fade-in');
                 kartuSantri.classList.remove('efek-final-card');
                 document.getElementById('nomorSantriCenter').classList.remove('bg-amber-500', 'border-amber-200', 'text-slate-900'); 
@@ -199,31 +292,34 @@
 
                 setTimeout(() => {
                     clearInterval(intervalAcak);
-                    kartuSantri.classList.remove('blur-[1px]', 'opacity-80');
-                    let finalImg = (finalS.foto && finalS.foto.startsWith('data:image')) ? finalS.foto : getAvatarUrl(finalS.nama);
-                    document.getElementById('fotoSantriCenter').src = finalImg; 
-                    document.getElementById('namaSantriCenter').innerText = finalS.nama; 
-                    document.getElementById('kelasSantriCenter').innerText = finalS.kelas; 
-                    document.getElementById('nomorSantriCenter').innerText = data.nomorFinal;
-                    document.getElementById('ortuSantriCenter').innerText = finalS.ortu || '-'; 
-                    document.getElementById('alamatSantriCenter').innerText = finalS.alamat || '-'; 
-                    document.getElementById('hobiSantriCenter').innerText = finalS.hobi || '-'; 
-                    document.getElementById('citaSantriCenter').innerText = finalS.cita || '-';
-                    kartuSantri.classList.add('efek-final-card');
-                    document.getElementById('nomorSantriCenter').classList.remove('bg-slate-800', 'border-white', 'text-white'); 
-                    document.getElementById('nomorSantriCenter').classList.add('bg-amber-500', 'border-amber-200', 'text-slate-900');
-                    document.getElementById('miniFoto').src = finalImg; 
-                    document.getElementById('miniNama').innerText = finalS.nama; 
-                    document.getElementById('miniKelas').innerText = finalS.kelas; 
-                    document.getElementById('miniNomor').innerText = data.nomorFinal;
+                    tampilkanDataSantriFinal(finalS, data.nomorFinal);
                 }, durationMs);
             } 
+            // === BUKA MANUAL SOAL ===
+            else if (data.type === 'TAMPIL_SOAL_MANUAL') {
+                if (localSoal.length === 0) return;
+                const soalFinal = localSoal[data.targetIdx];
+                if (!soalFinal) { fetchDataLayar(); return; }
+
+                clearInterval(intervalAcak);
+                viewSantri.classList.add('hidden'); viewPapanSoal.classList.add('hidden'); headerMini.style.opacity = '1'; viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in'); areaJawaban.classList.add('hidden');
+                
+                const teksEl = document.getElementById('tampilTeks'); 
+                const tanyaEl = document.getElementById('tampilPertanyaan');
+                teksEl.classList.remove('blur-[3px]', 'text-slate-400', 'efek-final'); 
+                tanyaEl.classList.remove('opacity-40');
+
+                teksEl.innerText = soalFinal.teks; 
+                tanyaEl.innerText = soalFinal.pertanyaan; 
+                document.getElementById('tampilJawaban').innerText = soalFinal.jawaban;
+            }
+            // === ACAK SOAL ===
             else if (data.type === 'ACAK_SOAL') {
                 if (localSoal.length === 0) return;
                 const soalFinal = localSoal[data.targetIdx];
                 if (!soalFinal) { fetchDataLayar(); return; }
 
-                viewSantri.classList.add('hidden'); headerMini.style.opacity = '1'; viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in'); areaJawaban.classList.add('hidden');
+                viewSantri.classList.add('hidden'); viewPapanSoal.classList.add('hidden'); headerMini.style.opacity = '1'; viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in'); areaJawaban.classList.add('hidden');
                 const teksEl = document.getElementById('tampilTeks'); 
                 const tanyaEl = document.getElementById('tampilPertanyaan');
                 teksEl.classList.remove('efek-final'); 
@@ -275,8 +371,8 @@
         // Jalankan saat halaman dibuka
         document.addEventListener("DOMContentLoaded", async () => {
             await fetchDataLayar();
-            await cekPerintahServer(); // Sinkronisasi ID awal
-            setInterval(cekPerintahServer, 2000); // Cek perintah baru tiap 2 detik
+            await cekPerintahServer();
+            setInterval(cekPerintahServer, 2000);
         });
     </script>
 </body>

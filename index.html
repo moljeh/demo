@@ -38,25 +38,53 @@
             </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- PANEL 1 -->
+                <!-- PANEL 1: SANTRI -->
                 <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col justify-between">
                     <div>
                         <div class="flex justify-between items-end mb-4 border-b border-slate-700 pb-2">
                             <h3 class="text-lg font-bold text-emerald-400">TAHAP 1: Pilih Santri</h3>
                             <button onclick="resetRiwayatSantri()" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded transition border border-slate-600">Reset Riwayat</button>
                         </div>
-                        <select id="pilihSantri" class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-md p-3 outline-none mb-6"><option value="">-- ACAK (YANG BELUM TAMPIL) --</option></select>
+                        <select id="pilihSantri" class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-md p-3 outline-none mb-6">
+                            <option value="">-- ACAK (YANG BELUM TAMPIL) --</option>
+                        </select>
                     </div>
-                    <button id="btnAcakSantri" onclick="mulaiAcakSantri()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg">Putar Undian Santri</button>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="btnAcakSantri" onclick="mulaiAcakSantri()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 px-3 rounded-lg transition shadow-lg text-sm sm:text-base">
+                            Putar Undian
+                        </button>
+                        <button id="btnManualSantri" onclick="tampilSantriManual()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3.5 px-3 rounded-lg transition shadow-lg text-sm sm:text-base">
+                            Buka Manual
+                        </button>
+                    </div>
                 </div>
-                <!-- PANEL 2 -->
+
+                <!-- PANEL 2: SOAL -->
                 <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col justify-between opacity-50 transition-opacity" id="panelSoal">
-                    <div><h3 class="text-lg font-bold text-emerald-400 mb-4 border-b border-slate-700 pb-2">TAHAP 2: Pilih Soal</h3>
-                        <select id="pilihSoal" disabled class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-md p-3 outline-none mb-6 cursor-not-allowed"><option value="">-- ACAK SELURUH SOAL --</option></select>
+                    <div>
+                        <div class="flex justify-between items-end mb-4 border-b border-slate-700 pb-2">
+                            <h3 class="text-lg font-bold text-emerald-400">TAHAP 2: Pilih Soal</h3>
+                            <button onclick="resetRiwayatSoal()" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded transition border border-slate-600">Reset Riwayat</button>
+                        </div>
+                        <select id="pilihSoal" disabled class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-md p-3 outline-none mb-4 cursor-not-allowed">
+                            <option value="">-- ACAK (YANG BELUM TAMPIL) --</option>
+                        </select>
+                        <button id="btnPapanSoal" onclick="tampilkanPapanSoal()" disabled class="w-full mb-4 bg-slate-700 text-slate-500 font-bold py-2.5 px-3 rounded-lg transition text-sm cursor-not-allowed border border-slate-600">
+                            Tampilkan Urutan Soal ke Layar
+                        </button>
                     </div>
                     <div class="flex flex-col gap-3">
-                        <button id="btnAcakSoal" onclick="mulaiAcakSoal()" disabled class="w-full bg-slate-600 text-slate-400 font-bold py-4 rounded-lg transition text-lg cursor-not-allowed">Putar Undian Soal</button>
-                        <button id="btnJawaban" onclick="bukaJawaban()" disabled class="w-full bg-slate-700 text-slate-500 font-bold py-3 rounded-lg transition cursor-not-allowed">Buka Kunci Jawaban</button>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button id="btnAcakSoal" onclick="mulaiAcakSoal()" disabled class="w-full bg-slate-600 text-slate-400 font-bold py-3.5 px-3 rounded-lg transition text-sm sm:text-base cursor-not-allowed">
+                                Putar Undian
+                            </button>
+                            <button id="btnManualSoal" onclick="tampilSoalManual()" disabled class="w-full bg-slate-600 text-slate-400 font-bold py-3.5 px-3 rounded-lg transition text-sm sm:text-base cursor-not-allowed">
+                                Buka Manual
+                            </button>
+                        </div>
+                        <button id="btnJawaban" onclick="bukaJawaban()" disabled class="w-full bg-slate-700 text-slate-500 font-bold py-3 rounded-lg transition cursor-not-allowed">
+                            Buka Kunci Jawaban
+                        </button>
                     </div>
                 </div>
             </div>
