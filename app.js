@@ -20,7 +20,36 @@ function kirimPerintah(commandObj) {
     }).catch(err => console.error("Gagal kirim perintah ke server:", err));
 }
 
+// === KONTROL MODAL PENGATURAN + TOMBOL BACK HP (HISTORY API) ===
+function bukaModalPengaturan() {
+    const modal = document.getElementById('modalPengaturan');
+    if (!modal || !modal.classList.contains('hidden')) return;
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    history.pushState({ modal: 'pengaturan' }, '', '#pengaturan');
+}
+
+function tutupModalPengaturan(fromPopState = false) {
+    const modal = document.getElementById('modalPengaturan');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+    if (!fromPopState && window.location.hash === '#pengaturan') {
+        history.back();
+    }
+}
+
+window.addEventListener('popstate', () => {
+    const modal = document.getElementById('modalPengaturan');
+    if (modal && !modal.classList.contains('hidden')) {
+        tutupModalPengaturan(true);
+    }
+});
+
 document.addEventListener("DOMContentLoaded", () => { 
+    if (window.location.hash === '#pengaturan') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     loadSettings(); 
     fetchData(); 
     document.getElementById('inputSpeed').addEventListener('input', saveSettings);
@@ -72,8 +101,6 @@ function bukaJendelaLayar() {
     }
 }
 
-function bukaJendelaLayar() { window.open('layar.html', 'LayarProyektor', 'width=1280,height=720'); }
-
 let timerUkuran;
 function aturUkuranLayar() { 
     const l = document.getElementById('inputLebarLayar').value; 
@@ -81,16 +108,16 @@ function aturUkuranLayar() {
     saveSettings(); 
     clearTimeout(timerUkuran);
     timerUkuran = setTimeout(() => {
-        if(l||t) kirimPerintah({ type:'UBAH_UKURAN', lebar:l, tinggi:t }); 
-        else kirimPerintah({ type:'RESET_UKURAN' }); 
+        if (l || t) kirimPerintah({ type: 'UBAH_UKURAN', lebar: l, tinggi: t }); 
+        else kirimPerintah({ type: 'RESET_UKURAN' }); 
     }, 400);
 }
 
 function resetUkuranLayar() { 
-    document.getElementById('inputLebarLayar').value=''; 
-    document.getElementById('inputTinggiLayar').value=''; 
+    document.getElementById('inputLebarLayar').value = ''; 
+    document.getElementById('inputTinggiLayar').value = ''; 
     saveSettings(); 
-    kirimPerintah({ type:'RESET_UKURAN' }); 
+    kirimPerintah({ type: 'RESET_UKURAN' }); 
 }
 
 function switchTab(tabId) { 
@@ -108,7 +135,7 @@ function switchTab(tabId) {
 }
 
 function convertFoto(event) {
-    const file = event.target.files[0]; if(!file) return; 
+    const file = event.target.files[0]; if (!file) return; 
     const reader = new FileReader();
     reader.onload = function(e) { 
         const img = new Image(); 
@@ -181,7 +208,7 @@ function renderTables() {
     globalSantri.forEach((s, i) => { 
         let img = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama); 
         tbSantri.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
-            <td class="p-3 flex items-center gap-3"><img src="${img}" class="w-8 h-8 rounded-full border border-slate-500">${s.nama}</td>
+            <td class="p-3 flex items-center gap-3"><img src="${img}" class="w-8 h-8 rounded-full border border-slate-500 shrink-0">${s.nama}</td>
             <td class="p-3">${s.kelas}</td>
             <td class="p-3">${s.alamat || '-'}</td>
             <td class="p-3 whitespace-nowrap">
@@ -216,7 +243,7 @@ function editSoal(index) {
     btn.innerText = "Update Data Soal"; 
     btn.classList.replace('bg-blue-600', 'bg-amber-600'); 
     document.getElementById('btnCancelSoal').classList.remove('hidden'); 
-    window.scrollTo({top: 0, behavior: 'smooth'}); 
+    window.scrollTo({ top: 0, behavior: 'smooth' }); 
 }
 
 function batalEditSoal() { 
@@ -247,7 +274,7 @@ function editSantri(index) {
     btn.innerText = "Update Data Santri"; 
     btn.classList.replace('bg-emerald-600', 'bg-amber-600'); 
     document.getElementById('btnCancelSantri').classList.remove('hidden'); 
-    window.scrollTo({top: 0, behavior: 'smooth'}); 
+    window.scrollTo({ top: 0, behavior: 'smooth' }); 
 }
 
 function batalEditSantri() { 
@@ -523,9 +550,14 @@ async function postData(payload, showSuccessAlert = true) {
     try { 
         const response = await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }); 
         const result = await response.json(); 
-        if(!result.success) { Swal.fire({ icon: 'error', title: 'Gagal', text: result.error, ...swalConfig }); } 
+        if (!result.success) { Swal.fire({ icon: 'error', title: 'Gagal', text: result.error, ...swalConfig }); } 
         else if (showSuccessAlert) { Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data disinkronisasi ke Database!', timer: 2000, showConfirmButton: false, ...swalConfig }); }
     } catch (error) { console.error("Error posting data:", error); Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: 'Tidak dapat terhubung ke server.', ...swalConfig }); } 
 }
 
-function toggleLoading(show) { const loader = document.getElementById('loadingStatus'); if (show) loader.classList.remove('hidden'); else loader.classList.add('hidden'); }
+function toggleLoading(show) {
+    const loaderDesktop = document.getElementById('loadingStatus');
+    const loaderMobile = document.getElementById('loadingStatusMobile');
+    if (loaderDesktop) loaderDesktop.classList.toggle('hidden', !show);
+    if (loaderMobile) loaderMobile.classList.toggle('hidden', !show);
+}
