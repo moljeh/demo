@@ -23,6 +23,13 @@ function checkAndCreateSheets() {
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
+
+    // --- KONTROL 2 PERANGKAT (SIMPAN PERINTAH) ---
+    if (data.action === 'setCommand') {
+      PropertiesService.getScriptProperties().setProperty('LIVE_COMMAND', JSON.stringify(data.command));
+      return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     const sheets = checkAndCreateSheets();
     
     // --- CREATE ---
@@ -35,7 +42,7 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // --- UPDATE --- (Array Index + 2 = Baris Sheet)
+    // --- UPDATE ---
     if (data.action === 'updateSantri') {
       const row = data.id + 2;
       sheets.wsSantri.getRange(row, 1, 1, 8).setValues([[new Date(), data.nama, data.kelas, data.foto, data.ortu, data.alamat, data.hobi, data.cita]]);
@@ -65,6 +72,16 @@ function doPost(e) {
 function doGet(e) {
   try {
     const action = e.parameter.action;
+
+    // --- KONTROL 2 PERANGKAT (AMBIL PERINTAH) ---
+    if (action === 'getCommand') {
+      const cmd = PropertiesService.getScriptProperties().getProperty('LIVE_COMMAND');
+      return ContentService.createTextOutput(JSON.stringify({ 
+        success: true, 
+        command: cmd ? JSON.parse(cmd) : null 
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     const sheets = checkAndCreateSheets();
     
     if (action === 'getData') {

@@ -1,5 +1,5 @@
 // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw07F_mkNq0V-DgP3Ts17zcmZN7BuaJ5RUXND3yIpS1pSRLREzzRYYq481JJjc5BQTE/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyon1JzThVhYDLKHCqdutugeJ73ApYJsl8ssuljlSr8U3BFFB2-pvLDrWWxvYUBzUk/exec";
 
 const channel = new BroadcastChannel('tajwid_channel');
 let globalSantri = []; 
@@ -9,6 +9,21 @@ let santriSudahTampil = [];
 
 const swalConfig = { background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#059669', cancelButtonColor: '#64748b' };
 function getAvatarUrl(name) { return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=fff&size=128&bold=true`; }
+
+// FUNGSI KIRIM PERINTAH (MENDUKUNG 1 PERANGKAT & 2 PERANGKAT)
+function kirimPerintah(commandObj) {
+    commandObj.id = Date.now(); // ID unik agar layar tidak mengeksekusi perintah yang sama 2x
+    
+    // 1. Kirim lokal (instan jika 1 perangkat)
+    channel.postMessage(commandObj);
+
+    // 2. Kirim ke server Apps Script (untuk perangkat ke-2)
+    fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'setCommand', command: commandObj })
+    }).catch(err => console.error("Gagal kirim perintah ke server:", err));
+}
 
 document.addEventListener("DOMContentLoaded", () => { 
     loadSettings(); 
@@ -35,24 +50,28 @@ function loadSettings() {
     const savedTinggi = localStorage.getItem('tajwid_tinggi');
     if(savedLebar) document.getElementById('inputLebarLayar').value = savedLebar;
     if(savedTinggi) document.getElementById('inputTinggiLayar').value = savedTinggi;
-    if(savedLebar || savedTinggi) setTimeout(aturUkuranLayar, 500);
 }
 
 function bukaJendelaLayar() { window.open('layar.html', 'LayarProyektor', 'width=1280,height=720'); }
 
+let timerUkuran;
 function aturUkuranLayar() { 
     const l = document.getElementById('inputLebarLayar').value; 
     const t = document.getElementById('inputTinggiLayar').value; 
     saveSettings(); 
-    if(l||t) channel.postMessage({ type:'UBAH_UKURAN', lebar:l, tinggi:t }); 
-    else channel.postMessage({ type:'RESET_UKURAN' }); 
+    // Tunggu sebentar selesai mengetik sebelum kirim ke server agar tidak spam
+    clearTimeout(timerUkuran);
+    timerUkuran = setTimeout(() => {
+        if(l||t) kirimPerintah({ type:'UBAH_UKURAN', lebar:l, tinggi:t }); 
+        else kirimPerintah({ type:'RESET_UKURAN' }); 
+    }, 400);
 }
 
 function resetUkuranLayar() { 
     document.getElementById('inputLebarLayar').value=''; 
     document.getElementById('inputTinggiLayar').value=''; 
     saveSettings(); 
-    channel.postMessage({ type:'RESET_UKURAN' }); 
+    kirimPerintah({ type:'RESET_UKURAN' }); 
 }
 
 function switchTab(tabId) { 
@@ -231,6 +250,7 @@ async function hapusData(tipe, index) {
         toggleLoading(true); 
         await postData({ action: `delete${tipe}`, id: index }, false); 
         await fetchData(); 
+        kirimPerintah({ type: 'RELOAD_DATA' });
         Swal.fire({ title: 'Terhapus!', text: `Data ${tipe} berhasil dihapus.`, icon: 'success', timer: 1500, showConfirmButton: false, ...swalConfig }); 
     } 
 }
@@ -248,6 +268,7 @@ async function submitSoal(e) {
     }); 
     batalEditSoal(); 
     await fetchData(); 
+    kirimPerintah({ type: 'RELOAD_DATA' });
 }
 
 async function submitSantri(e) { 
@@ -267,6 +288,7 @@ async function submitSantri(e) {
     }); 
     batalEditSantri(); 
     await fetchData(); 
+    kirimPerintah({ type: 'RELOAD_DATA' });
 }
 
 function getSettings() { 
@@ -311,16 +333,18 @@ function mulaiAcakSantri() {
     const { speed, duration } = getSettings();
     const selSantriIdx = document.getElementById('pilihSantri').value;
     
-    let targetSantriIdx;
-    if (selSantriIdx !== "") {
-        targetSantriIdx = parseInt(selSantriIdx);
-    } else {
-        targetSantriIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
-    }
+    let targetSantriIdx = selSantriIdx !== "" 
+        ? parseInt(selSantriIdx) 
+        : availableIndices[Math.floor(Math.random() * availableIndices.length)];
     
-    let santriTerpilih = globalSantri[targetSantriIdx];
-    
-    channel.postMessage({ type: 'ACAK_SANTRI', semuaSantri: globalSantri, santriFinal: santriTerpilih, nomorFinal: targetSantriIdx + 1, speedMs: speed, durationMs: duration });
+    // Kirim index saja agar super ringan & cepat sampai ke perangkat ke-2
+    kirimPerintah({ 
+        type: 'ACAK_SANTRI', 
+        targetIdx: targetSantriIdx, 
+        nomorFinal: targetSantriIdx + 1, 
+        speedMs: speed, 
+        durationMs: duration 
+    });
     
     const btnSantri = document.getElementById('btnAcakSantri'); 
     btnSantri.disabled = true; 
@@ -363,7 +387,12 @@ function mulaiAcakSoal() {
     let targetSoalIdx = selSoalIdx !== "" ? parseInt(selSoalIdx) : Math.floor(Math.random() * globalSoal.length);
     soalAktif = globalSoal[targetSoalIdx];
     
-    channel.postMessage({ type: 'ACAK_SOAL', semuaSoal: globalSoal, soalFinal: soalAktif, speedMs: speed, durationMs: duration });
+    kirimPerintah({ 
+        type: 'ACAK_SOAL', 
+        targetIdx: targetSoalIdx, 
+        speedMs: speed, 
+        durationMs: duration 
+    });
     
     const btnSoal = document.getElementById('btnAcakSoal'); 
     btnSoal.disabled = true; 
@@ -386,7 +415,7 @@ function mulaiAcakSoal() {
 
 function bukaJawaban() {
     if (!soalAktif) return; 
-    channel.postMessage({ type: 'BUKA_JAWABAN' });
+    kirimPerintah({ type: 'BUKA_JAWABAN' });
     const btnJawaban = document.getElementById('btnJawaban'); 
     btnJawaban.disabled = true; 
     btnJawaban.innerText = "Jawaban Terbuka"; 

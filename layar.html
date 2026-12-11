@@ -18,7 +18,7 @@
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
 
-    <!-- TOMBOL FULLSCREEN (Otomatis hilang saat sudah Fullscreen) -->
+    <!-- TOMBOL FULLSCREEN -->
     <button id="btnFullscreen" onclick="toggleFullscreen()" class="fixed bottom-6 right-6 z-[100] bg-slate-900/90 hover:bg-emerald-600 text-white px-5 py-3 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2.5 text-sm font-semibold transition-all duration-300 cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
@@ -47,7 +47,7 @@
         <div id="viewStandby" class="absolute inset-0 flex flex-col items-center justify-center text-slate-300">
             <svg class="w-28 h-28 mb-5 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
             <h2 class="text-3xl font-light tracking-widest uppercase">Sistem Siap</h2>
-            <p class="text-slate-400 mt-2 font-medium text-sm">Menunggu Instruksi Panel Admin</p>
+            <p id="statusKoneksi" class="text-slate-400 mt-2 font-medium text-sm">Menghubungkan ke Database...</p>
         </div>
 
         <!-- VIEW 2: KARTU SANTRI -->
@@ -84,39 +84,83 @@
     </div>
 
     <script>
-        // === KONTROL FULLSCREEN ===
-        function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => {
-                    console.error("Gagal masuk fullscreen:", err);
-                });
-            } else {
-                document.exitFullscreen();
-            }
-        }
+        // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (SAMA DENGAN app.js)
+        const APPS_SCRIPT_URL = "URL_WEB_APP_ANDA_DISINI";
 
-        // Sembunyikan tombol otomatis saat Fullscreen aktif, munculkan lagi jika keluar (Esc)
+        let localSantri = [];
+        let localSoal = [];
+        let lastCommandId = null;
+        let isFirstPoll = true;
+        let intervalAcak;
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(console.error);
+            else document.exitFullscreen();
+        }
         document.addEventListener('fullscreenchange', () => {
             const btn = document.getElementById('btnFullscreen');
-            if (document.fullscreenElement) {
-                btn.classList.add('hidden');
-            } else {
-                btn.classList.remove('hidden');
-            }
+            if (document.fullscreenElement) btn.classList.add('hidden');
+            else btn.classList.remove('hidden');
         });
-
-        // Tetap dukung Double Click di mana saja untuk Fullscreen
         document.body.addEventListener('dblclick', toggleFullscreen);
 
-        const channel = new BroadcastChannel('tajwid_channel'); 
-        let intervalAcak;
-        
         function getAvatarUrl(name) { 
             return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=fff&size=256&font-size=0.4&bold=true`; 
         }
 
+        // 1. Muat Data Santri & Soal ke Layar
+        async function fetchDataLayar() {
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getData`);
+                const result = await res.json();
+                if (result.success) {
+                    localSantri = result.santri;
+                    localSoal = result.soal;
+                    document.getElementById('statusKoneksi').innerText = "Terhubung! Menunggu Instruksi Panel Admin...";
+                }
+            } catch (err) {
+                document.getElementById('statusKoneksi').innerText = "Gagal terhubung ke server. Periksa URL Apps Script.";
+            }
+        }
+
+        // 2. Cek Perintah dari Server setiap 2 Detik (untuk 2 Perangkat)
+        async function cekPerintahServer() {
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?action=getCommand`);
+                const result = await res.json();
+                if (result.success && result.command) {
+                    // Saat layar baru dibuka, catat ID perintah terakhir agar tidak langsung memutar perintah lama
+                    if (isFirstPoll) {
+                        lastCommandId = result.command.id;
+                        isFirstPoll = false;
+                        return;
+                    }
+                    prosesPerintah(result.command);
+                } else {
+                    isFirstPoll = false;
+                }
+            } catch (err) {
+                console.error("Polling error:", err);
+            }
+        }
+
+        // 3. Terima Perintah Lokal (untuk 1 Perangkat)
+        const channel = new BroadcastChannel('tajwid_channel'); 
         channel.onmessage = (event) => {
-            const data = event.data;
+            isFirstPoll = false;
+            prosesPerintah(event.data);
+        };
+
+        // 4. Eksekutor Perintah Utama
+        function prosesPerintah(data) {
+            if (!data || (data.id && data.id === lastCommandId)) return;
+            if (data.id) lastCommandId = data.id;
+
+            if (data.type === 'RELOAD_DATA') {
+                fetchDataLayar();
+                return;
+            }
+
             const viewStandby = document.getElementById('viewStandby'); 
             const viewSantri = document.getElementById('viewSantri'); 
             const viewSoal = document.getElementById('viewSoal');
@@ -125,6 +169,10 @@
             const kartuSantri = document.getElementById('kartuSantri');
 
             if (data.type === 'ACAK_SANTRI') {
+                if (localSantri.length === 0) return;
+                const finalS = localSantri[data.targetIdx];
+                if (!finalS) { fetchDataLayar(); return; }
+
                 viewStandby.classList.add('hidden'); headerMini.style.opacity = '0'; viewSoal.classList.add('hidden'); areaJawaban.classList.add('hidden');
                 viewSantri.classList.remove('hidden'); viewSantri.classList.add('fade-in');
                 kartuSantri.classList.remove('efek-final-card');
@@ -132,13 +180,13 @@
                 document.getElementById('nomorSantriCenter').classList.add('bg-slate-800', 'border-white', 'text-white');
                 kartuSantri.classList.add('blur-[1px]', 'opacity-80');
 
-                let speedMs = data.speedMs || 150;
+                let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
 
                 clearInterval(intervalAcak);
                 intervalAcak = setInterval(() => {
-                    let randomIdx = Math.floor(Math.random() * data.semuaSantri.length);
-                    let s = data.semuaSantri[randomIdx];
+                    let randomIdx = Math.floor(Math.random() * localSantri.length);
+                    let s = localSantri[randomIdx];
                     document.getElementById('fotoSantriCenter').src = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama);
                     document.getElementById('namaSantriCenter').innerText = s.nama; 
                     document.getElementById('kelasSantriCenter').innerText = s.kelas; 
@@ -151,7 +199,6 @@
 
                 setTimeout(() => {
                     clearInterval(intervalAcak);
-                    let finalS = data.santriFinal;
                     kartuSantri.classList.remove('blur-[1px]', 'opacity-80');
                     let finalImg = (finalS.foto && finalS.foto.startsWith('data:image')) ? finalS.foto : getAvatarUrl(finalS.nama);
                     document.getElementById('fotoSantriCenter').src = finalImg; 
@@ -172,6 +219,10 @@
                 }, durationMs);
             } 
             else if (data.type === 'ACAK_SOAL') {
+                if (localSoal.length === 0) return;
+                const soalFinal = localSoal[data.targetIdx];
+                if (!soalFinal) { fetchDataLayar(); return; }
+
                 viewSantri.classList.add('hidden'); headerMini.style.opacity = '1'; viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in'); areaJawaban.classList.add('hidden');
                 const teksEl = document.getElementById('tampilTeks'); 
                 const tanyaEl = document.getElementById('tampilPertanyaan');
@@ -179,21 +230,21 @@
                 teksEl.classList.add('blur-[3px]', 'text-slate-400'); 
                 tanyaEl.classList.add('opacity-40');
 
-                let speedMs = data.speedMs || 150;
+                let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
 
                 clearInterval(intervalAcak);
                 intervalAcak = setInterval(() => {
-                    let randomSoal = data.semuaSoal[Math.floor(Math.random() * data.semuaSoal.length)];
+                    let randomSoal = localSoal[Math.floor(Math.random() * localSoal.length)];
                     teksEl.innerText = randomSoal.teks; 
                     tanyaEl.innerText = randomSoal.pertanyaan;
                 }, speedMs);
 
                 setTimeout(() => {
                     clearInterval(intervalAcak);
-                    teksEl.innerText = data.soalFinal.teks; 
-                    tanyaEl.innerText = data.soalFinal.pertanyaan; 
-                    document.getElementById('tampilJawaban').innerText = data.soalFinal.jawaban;
+                    teksEl.innerText = soalFinal.teks; 
+                    tanyaEl.innerText = soalFinal.pertanyaan; 
+                    document.getElementById('tampilJawaban').innerText = soalFinal.jawaban;
                     teksEl.classList.remove('blur-[3px]', 'text-slate-400'); 
                     tanyaEl.classList.remove('opacity-40'); 
                     teksEl.classList.add('efek-final'); 
@@ -219,7 +270,14 @@
                 layar.style.height = ''; 
                 layar.classList.add('w-full', 'h-full'); 
             }
-        };
+        }
+
+        // Jalankan saat halaman dibuka
+        document.addEventListener("DOMContentLoaded", async () => {
+            await fetchDataLayar();
+            await cekPerintahServer(); // Sinkronisasi ID awal
+            setInterval(cekPerintahServer, 2000); // Cek perintah baru tiap 2 detik
+        });
     </script>
 </body>
 </html>
