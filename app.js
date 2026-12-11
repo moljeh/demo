@@ -1,5 +1,5 @@
 // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyyon1JzThVhYDLKHCqdutugeJ73ApYJsl8ssuljlSr8U3BFFB2-pvLDrWWxvYUBzUk/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBIKM2fLzE-2m_GYcC2VQnqYAgRDBPhI_L4OyJ8Xge1m1mSDVDHDjPtPJGWAp9z3fP/exec";
 
 const channel = new BroadcastChannel('tajwid_channel');
 let globalSantri = []; 
