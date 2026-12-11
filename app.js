@@ -1,0 +1,420 @@
+// GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw07F_mkNq0V-DgP3Ts17zcmZN7BuaJ5RUXND3yIpS1pSRLREzzRYYq481JJjc5BQTE/exec";
+
+const channel = new BroadcastChannel('tajwid_channel');
+let globalSantri = []; 
+let globalSoal = []; 
+let soalAktif = null;
+let santriSudahTampil = []; 
+
+const swalConfig = { background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#059669', cancelButtonColor: '#64748b' };
+function getAvatarUrl(name) { return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=fff&size=128&bold=true`; }
+
+document.addEventListener("DOMContentLoaded", () => { 
+    loadSettings(); 
+    fetchData(); 
+    document.getElementById('inputSpeed').addEventListener('input', saveSettings);
+    document.getElementById('inputDuration').addEventListener('input', saveSettings);
+});
+
+function saveSettings() {
+    localStorage.setItem('tajwid_speed', document.getElementById('inputSpeed').value);
+    localStorage.setItem('tajwid_duration', document.getElementById('inputDuration').value);
+    localStorage.setItem('tajwid_lebar', document.getElementById('inputLebarLayar').value);
+    localStorage.setItem('tajwid_tinggi', document.getElementById('inputTinggiLayar').value);
+}
+
+function loadSettings() {
+    if(localStorage.getItem('tajwid_speed')) document.getElementById('inputSpeed').value = localStorage.getItem('tajwid_speed');
+    if(localStorage.getItem('tajwid_duration')) document.getElementById('inputDuration').value = localStorage.getItem('tajwid_duration');
+    
+    const savedRiwayat = localStorage.getItem('tajwid_santri_tampil');
+    if(savedRiwayat) santriSudahTampil = JSON.parse(savedRiwayat);
+
+    const savedLebar = localStorage.getItem('tajwid_lebar'); 
+    const savedTinggi = localStorage.getItem('tajwid_tinggi');
+    if(savedLebar) document.getElementById('inputLebarLayar').value = savedLebar;
+    if(savedTinggi) document.getElementById('inputTinggiLayar').value = savedTinggi;
+    if(savedLebar || savedTinggi) setTimeout(aturUkuranLayar, 500);
+}
+
+function bukaJendelaLayar() { window.open('layar.html', 'LayarProyektor', 'width=1280,height=720'); }
+
+function aturUkuranLayar() { 
+    const l = document.getElementById('inputLebarLayar').value; 
+    const t = document.getElementById('inputTinggiLayar').value; 
+    saveSettings(); 
+    if(l||t) channel.postMessage({ type:'UBAH_UKURAN', lebar:l, tinggi:t }); 
+    else channel.postMessage({ type:'RESET_UKURAN' }); 
+}
+
+function resetUkuranLayar() { 
+    document.getElementById('inputLebarLayar').value=''; 
+    document.getElementById('inputTinggiLayar').value=''; 
+    saveSettings(); 
+    channel.postMessage({ type:'RESET_UKURAN' }); 
+}
+
+function switchTab(tabId) { 
+    document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden-tab')); 
+    document.querySelectorAll('.tab-btn').forEach(btn => { 
+        btn.classList.remove('bg-emerald-600', 'text-white', 'font-semibold'); 
+        btn.classList.add('text-slate-400'); 
+    }); 
+    document.getElementById(tabId).classList.remove('hidden-tab'); 
+    const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(btn => btn.getAttribute('onclick').includes(tabId)); 
+    if (activeBtn) { 
+        activeBtn.classList.remove('text-slate-400'); 
+        activeBtn.classList.add('bg-emerald-600', 'text-white', 'font-semibold'); 
+    } 
+}
+
+function convertFoto(event) {
+    const file = event.target.files[0]; if(!file) return; 
+    const reader = new FileReader();
+    reader.onload = function(e) { 
+        const img = new Image(); 
+        img.onload = function() {
+            const canvas = document.createElement('canvas'); 
+            const MAX_SIZE = 250; 
+            let width = img.width; let height = img.height;
+            if (width > height) { if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; } } 
+            else { if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; } }
+            canvas.width = width; canvas.height = height; 
+            const ctx = canvas.getContext('2d'); 
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            document.getElementById('inputFotoBase64').value = dataUrl; 
+            document.getElementById('previewFoto').src = dataUrl; 
+            document.getElementById('previewFoto').classList.remove('hidden');
+        }; 
+        img.src = e.target.result;
+    }; 
+    reader.readAsDataURL(file);
+}
+
+async function fetchData() {
+    toggleLoading(true);
+    try {
+        const response = await fetch(`${APPS_SCRIPT_URL}?action=getData`); 
+        const result = await response.json();
+        if (result.success) { 
+            globalSantri = result.santri; 
+            globalSoal = result.soal; 
+            santriSudahTampil = santriSudahTampil.filter(idx => idx < globalSantri.length);
+            populateDropdowns(); 
+            renderTables(); 
+        }
+    } catch (error) { 
+        console.error("Gagal memuat data:", error); 
+    } finally { 
+        toggleLoading(false); 
+    }
+}
+
+function populateDropdowns() {
+    const selSantri = document.getElementById('pilihSantri'); 
+    const selSoal = document.getElementById('pilihSoal');
+    selSantri.innerHTML = '<option value="">-- ACAK (YANG BELUM TAMPIL) --</option>'; 
+    selSoal.innerHTML = '<option value="">-- ACAK SELURUH SOAL --</option>';
+    
+    globalSantri.forEach((santri, index) => { 
+        const isTampil = santriSudahTampil.includes(index);
+        const disabled = isTampil ? 'disabled' : '';
+        const label = isTampil ? '✅ (Sudah)' : '';
+        selSantri.innerHTML += `<option value="${index}" ${disabled} class="${isTampil ? 'text-slate-600' : ''}">${index + 1}. ${santri.nama} ${label}</option>`; 
+    });
+    
+    globalSoal.forEach((soal, index) => { 
+        selSoal.innerHTML += `<option value="${index}">${soal.pertanyaan.substring(0, 45)}...</option>`; 
+    });
+}
+
+function renderTables() {
+    const tbSantri = document.getElementById('tabelSantriBody'); tbSantri.innerHTML = '';
+    globalSantri.forEach((s, i) => { 
+        let img = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama); 
+        tbSantri.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
+            <td class="p-3 flex items-center gap-3"><img src="${img}" class="w-8 h-8 rounded-full border border-slate-500">${s.nama}</td>
+            <td class="p-3">${s.kelas}</td>
+            <td class="p-3">${s.alamat || '-'}</td>
+            <td class="p-3 whitespace-nowrap">
+                <button onclick="editSantri(${i})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
+                <button onclick="hapusData('Santri', ${i})" class="text-red-400 hover:text-red-300">Hapus</button>
+            </td>
+        </tr>`; 
+    });
+
+    const tbSoal = document.getElementById('tabelSoalBody'); tbSoal.innerHTML = '';
+    globalSoal.forEach((s, i) => { 
+        tbSoal.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
+            <td class="p-3 font-serif text-right text-lg" dir="rtl">${s.teks}</td>
+            <td class="p-3">${s.pertanyaan}</td>
+            <td class="p-3 font-bold text-emerald-400">${s.jawaban}</td>
+            <td class="p-3 whitespace-nowrap">
+                <button onclick="editSoal(${i})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
+                <button onclick="hapusData('Soal', ${i})" class="text-red-400 hover:text-red-300">Hapus</button>
+            </td>
+        </tr>`; 
+    });
+}
+
+function editSoal(index) { 
+    const s = globalSoal[index]; 
+    document.getElementById('editSoalId').value = index; 
+    document.getElementById('inputTeks').value = s.teks; 
+    document.getElementById('inputPertanyaan').value = s.pertanyaan; 
+    document.getElementById('inputJawaban').value = s.jawaban; 
+    document.getElementById('judulFormSoal').innerText = "Edit Data Soal"; 
+    const btn = document.getElementById('btnSubmitSoal'); 
+    btn.innerText = "Update Data Soal"; 
+    btn.classList.replace('bg-blue-600', 'bg-amber-600'); 
+    document.getElementById('btnCancelSoal').classList.remove('hidden'); 
+    window.scrollTo({top: 0, behavior: 'smooth'}); 
+}
+
+function batalEditSoal() { 
+    document.getElementById('editSoalId').value = ""; 
+    document.getElementById('formSoal').reset(); 
+    document.getElementById('judulFormSoal').innerText = "Tambah Soal Baru"; 
+    const btn = document.getElementById('btnSubmitSoal'); 
+    btn.innerText = "Simpan Soal ke Database"; 
+    btn.classList.replace('bg-amber-600', 'bg-blue-600'); 
+    document.getElementById('btnCancelSoal').classList.add('hidden'); 
+}
+
+function editSantri(index) { 
+    const s = globalSantri[index]; 
+    document.getElementById('editSantriId').value = index; 
+    document.getElementById('inputNama').value = s.nama; 
+    document.getElementById('inputKelas').value = s.kelas; 
+    document.getElementById('inputOrtu').value = s.ortu; 
+    document.getElementById('inputAlamat').value = s.alamat; 
+    document.getElementById('inputHobi').value = s.hobi; 
+    document.getElementById('inputCita').value = s.cita; 
+    document.getElementById('inputFotoBase64').value = s.foto; 
+    const prev = document.getElementById('previewFoto'); 
+    prev.src = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama); 
+    prev.classList.remove('hidden'); 
+    document.getElementById('judulFormSantri').innerText = "Edit Data Santri"; 
+    const btn = document.getElementById('btnSubmitSantri'); 
+    btn.innerText = "Update Data Santri"; 
+    btn.classList.replace('bg-emerald-600', 'bg-amber-600'); 
+    document.getElementById('btnCancelSantri').classList.remove('hidden'); 
+    window.scrollTo({top: 0, behavior: 'smooth'}); 
+}
+
+function batalEditSantri() { 
+    document.getElementById('editSantriId').value = ""; 
+    document.getElementById('formSantri').reset(); 
+    document.getElementById('inputFotoBase64').value = ""; 
+    document.getElementById('previewFoto').classList.add('hidden'); 
+    document.getElementById('judulFormSantri').innerText = "Registrasi Biodata Santri Lengkap"; 
+    const btn = document.getElementById('btnSubmitSantri'); 
+    btn.innerText = "Simpan Data Santri"; 
+    btn.classList.replace('bg-amber-600', 'bg-emerald-600'); 
+    document.getElementById('btnCancelSantri').classList.add('hidden'); 
+}
+
+async function hapusData(tipe, index) { 
+    const result = await Swal.fire({ 
+        title: 'Hapus Data?', 
+        text: `Yakin ingin menghapus data ${tipe} ini?`, 
+        icon: 'warning', 
+        showCancelButton: true, 
+        confirmButtonColor: '#ef4444', 
+        confirmButtonText: 'Ya, Hapus!', 
+        cancelButtonText: 'Batal', 
+        ...swalConfig 
+    }); 
+    if (result.isConfirmed) { 
+        toggleLoading(true); 
+        await postData({ action: `delete${tipe}`, id: index }, false); 
+        await fetchData(); 
+        Swal.fire({ title: 'Terhapus!', text: `Data ${tipe} berhasil dihapus.`, icon: 'success', timer: 1500, showConfirmButton: false, ...swalConfig }); 
+    } 
+}
+
+async function submitSoal(e) { 
+    e.preventDefault(); 
+    toggleLoading(true); 
+    const id = document.getElementById('editSoalId').value; 
+    await postData({ 
+        action: id !== "" ? 'updateSoal' : 'addSoal', 
+        id: id !== "" ? parseInt(id) : null, 
+        teks: document.getElementById('inputTeks').value, 
+        pertanyaan: document.getElementById('inputPertanyaan').value, 
+        jawaban: document.getElementById('inputJawaban').value 
+    }); 
+    batalEditSoal(); 
+    await fetchData(); 
+}
+
+async function submitSantri(e) { 
+    e.preventDefault(); 
+    toggleLoading(true); 
+    const id = document.getElementById('editSantriId').value; 
+    await postData({ 
+        action: id !== "" ? 'updateSantri' : 'addSantri', 
+        id: id !== "" ? parseInt(id) : null, 
+        nama: document.getElementById('inputNama').value, 
+        kelas: document.getElementById('inputKelas').value, 
+        foto: document.getElementById('inputFotoBase64').value, 
+        ortu: document.getElementById('inputOrtu').value, 
+        alamat: document.getElementById('inputAlamat').value, 
+        hobi: document.getElementById('inputHobi').value, 
+        cita: document.getElementById('inputCita').value 
+    }); 
+    batalEditSantri(); 
+    await fetchData(); 
+}
+
+function getSettings() { 
+    return { 
+        speed: parseInt(document.getElementById('inputSpeed').value) || 180, 
+        duration: (parseInt(document.getElementById('inputDuration').value) || 5) * 1000 
+    }; 
+}
+
+function resetRiwayatSantri() {
+    Swal.fire({ 
+        title: 'Reset Riwayat Undian?', 
+        text: 'Semua santri akan dibuka kuncinya dan bisa diundi kembali.', 
+        icon: 'question', 
+        showCancelButton: true, 
+        confirmButtonText: 'Ya, Reset', 
+        cancelButtonText: 'Batal', 
+        ...swalConfig 
+    }).then((result) => {
+        if (result.isConfirmed) {
+            santriSudahTampil = []; 
+            localStorage.removeItem('tajwid_santri_tampil'); 
+            populateDropdowns();
+        }
+    });
+}
+
+function mulaiAcakSantri() {
+    if (globalSantri.length === 0) { 
+        Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); 
+        return; 
+    }
+    
+    let availableIndices = [];
+    globalSantri.forEach((_, idx) => { if (!santriSudahTampil.includes(idx)) availableIndices.push(idx); });
+    
+    if (availableIndices.length === 0) {
+        Swal.fire({ icon: 'info', title: 'Selesai!', text: 'Semua santri sudah dipanggil. Klik "Reset Riwayat" jika ingin mengulang.', ...swalConfig }); 
+        return; 
+    }
+    
+    const { speed, duration } = getSettings();
+    const selSantriIdx = document.getElementById('pilihSantri').value;
+    
+    let targetSantriIdx;
+    if (selSantriIdx !== "") {
+        targetSantriIdx = parseInt(selSantriIdx);
+    } else {
+        targetSantriIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+    }
+    
+    let santriTerpilih = globalSantri[targetSantriIdx];
+    
+    channel.postMessage({ type: 'ACAK_SANTRI', semuaSantri: globalSantri, santriFinal: santriTerpilih, nomorFinal: targetSantriIdx + 1, speedMs: speed, durationMs: duration });
+    
+    const btnSantri = document.getElementById('btnAcakSantri'); 
+    btnSantri.disabled = true; 
+    btnSantri.innerText = `Mengacak Santri... (${duration/1000}s)`; 
+    btnSantri.classList.add('bg-slate-600', 'cursor-not-allowed'); 
+    btnSantri.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+    document.getElementById('panelSoal').classList.add('opacity-50'); 
+    document.getElementById('pilihSoal').disabled = true; 
+    document.getElementById('pilihSoal').classList.add('cursor-not-allowed');
+    
+    setTimeout(() => { 
+        btnSantri.disabled = false; 
+        btnSantri.innerText = "Ulangi Undian Santri"; 
+        btnSantri.classList.remove('bg-slate-600', 'cursor-not-allowed'); 
+        btnSantri.classList.add('bg-indigo-600', 'hover:bg-indigo-500'); 
+        document.getElementById('panelSoal').classList.remove('opacity-50'); 
+        document.getElementById('pilihSoal').disabled = false; 
+        document.getElementById('pilihSoal').classList.remove('cursor-not-allowed'); 
+        const btnSoal = document.getElementById('btnAcakSoal'); 
+        btnSoal.disabled = false; 
+        btnSoal.classList.remove('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); 
+        btnSoal.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg'); 
+        
+        if (!santriSudahTampil.includes(targetSantriIdx)) {
+            santriSudahTampil.push(targetSantriIdx);
+            localStorage.setItem('tajwid_santri_tampil', JSON.stringify(santriSudahTampil));
+            populateDropdowns();
+        }
+    }, duration);
+}
+
+function mulaiAcakSoal() {
+    if (globalSoal.length === 0) { 
+        Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong. Silakan isi terlebih dahulu!', ...swalConfig }); 
+        return; 
+    }
+    
+    const { speed, duration } = getSettings();
+    const selSoalIdx = document.getElementById('pilihSoal').value;
+    let targetSoalIdx = selSoalIdx !== "" ? parseInt(selSoalIdx) : Math.floor(Math.random() * globalSoal.length);
+    soalAktif = globalSoal[targetSoalIdx];
+    
+    channel.postMessage({ type: 'ACAK_SOAL', semuaSoal: globalSoal, soalFinal: soalAktif, speedMs: speed, durationMs: duration });
+    
+    const btnSoal = document.getElementById('btnAcakSoal'); 
+    btnSoal.disabled = true; 
+    btnSoal.innerText = `Mengacak Soal... (${duration/1000}s)`; 
+    btnSoal.classList.add('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); 
+    btnSoal.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg');
+    
+    setTimeout(() => { 
+        btnSoal.disabled = false; 
+        btnSoal.innerText = "Ulangi Undian Soal"; 
+        btnSoal.classList.remove('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); 
+        btnSoal.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg'); 
+        const btnJawaban = document.getElementById('btnJawaban'); 
+        btnJawaban.disabled = false; 
+        btnJawaban.innerText = "Buka Kunci Jawaban"; 
+        btnJawaban.classList.remove('bg-slate-700', 'text-slate-500', 'cursor-not-allowed'); 
+        btnJawaban.classList.add('bg-amber-500', 'hover:bg-amber-400', 'text-slate-900', 'shadow-[0_0_20px_rgba(245,158,11,0.4)]'); 
+    }, duration);
+}
+
+function bukaJawaban() {
+    if (!soalAktif) return; 
+    channel.postMessage({ type: 'BUKA_JAWABAN' });
+    const btnJawaban = document.getElementById('btnJawaban'); 
+    btnJawaban.disabled = true; 
+    btnJawaban.innerText = "Jawaban Terbuka"; 
+    btnJawaban.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed'); 
+    btnJawaban.classList.remove('bg-amber-500', 'hover:bg-amber-400', 'text-slate-900', 'shadow-[0_0_20px_rgba(245,158,11,0.4)]');
+}
+
+async function postData(payload, showSuccessAlert = true) { 
+    try { 
+        const response = await fetch(APPS_SCRIPT_URL, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, 
+            body: JSON.stringify(payload) 
+        }); 
+        const result = await response.json(); 
+        if(!result.success) { 
+            Swal.fire({ icon: 'error', title: 'Gagal', text: result.error, ...swalConfig }); 
+        } else if (showSuccessAlert) { 
+            Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data disinkronisasi ke Database!', timer: 2000, showConfirmButton: false, ...swalConfig }); 
+        }
+    } catch (error) { 
+        console.error("Error posting data:", error); 
+        Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: 'Tidak dapat terhubung ke server.', ...swalConfig }); 
+    } 
+}
+
+function toggleLoading(show) { 
+    const loader = document.getElementById('loadingStatus'); 
+    if (show) loader.classList.remove('hidden'); 
+    else loader.classList.add('hidden'); 
+}

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Layar Proyektor - Profesional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; background-color: #f8fafc; font-family: 'Inter', sans-serif; overflow: hidden; }
+        .teks-arab { font-family: 'Amiri', serif; line-height: 1.8; transition: all 0.1s ease-in-out; }
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .efek-final { transform: scale(1.1); color: #047857; text-shadow: 0 10px 30px rgba(4, 120, 87, 0.2); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .efek-final-card { transform: scale(1.03); box-shadow: 0 25px 50px -12px rgba(16, 185, 129, 0.25); border-color: #10b981; transition: all 0.5s ease; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="flex justify-center items-center h-screen w-screen">
+
+    <!-- TOMBOL FULLSCREEN (Otomatis hilang saat sudah Fullscreen) -->
+    <button id="btnFullscreen" onclick="toggleFullscreen()" class="fixed bottom-6 right-6 z-[100] bg-slate-900/90 hover:bg-emerald-600 text-white px-5 py-3 rounded-full shadow-2xl border border-slate-700 flex items-center gap-2.5 text-sm font-semibold transition-all duration-300 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+        </svg>
+        Layar Penuh (Hilangkan URL)
+    </button>
+
+    <div id="layarUtama" class="w-full h-full bg-white relative flex flex-col items-center border-t-8 border-emerald-500 shadow-2xl overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+        
+        <!-- HEADER MINI -->
+        <div id="headerMini" class="absolute top-0 left-0 w-full px-6 py-4 flex justify-between items-center opacity-0 transition-opacity duration-700 z-50">
+            <div class="flex items-center gap-3">
+                <div id="miniNomor" class="bg-amber-500 text-white w-10 h-10 flex items-center justify-center rounded-full text-xl font-bold shadow-md border-2 border-amber-200">#</div>
+                <span class="text-slate-400 font-bold tracking-widest uppercase text-sm">Ujian Tajwid</span>
+            </div>
+            <div class="flex items-center gap-3 bg-white px-5 py-1.5 rounded-full shadow-md border border-slate-100">
+                <img id="miniFoto" src="" class="w-8 h-8 rounded-full object-cover border border-slate-200">
+                <div class="flex flex-col text-left">
+                    <span id="miniNama" class="text-emerald-700 font-bold text-base leading-tight">Nama</span>
+                    <span id="miniKelas" class="text-slate-400 text-xs leading-tight">Kelas</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 1: STANDBY -->
+        <div id="viewStandby" class="absolute inset-0 flex flex-col items-center justify-center text-slate-300">
+            <svg class="w-28 h-28 mb-5 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+            <h2 class="text-3xl font-light tracking-widest uppercase">Sistem Siap</h2>
+            <p class="text-slate-400 mt-2 font-medium text-sm">Menunggu Instruksi Panel Admin</p>
+        </div>
+
+        <!-- VIEW 2: KARTU SANTRI -->
+        <div id="viewSantri" class="absolute inset-0 hidden flex flex-col items-center justify-center z-40 bg-slate-50/90 backdrop-blur-sm px-4">
+            <div class="text-slate-400 font-black tracking-[0.2em] uppercase mb-4 text-xl drop-shadow-sm">Pemilihan Peserta Ujian</div>
+            <div id="kartuSantri" class="glass-panel p-6 md:p-8 rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-200 flex flex-col items-center w-full max-w-2xl transition-all duration-300">
+                <div class="relative mb-4 mt-1">
+                    <img id="fotoSantriCenter" src="" class="w-32 h-32 md:w-36 md:h-36 rounded-full object-cover border-4 md:border-8 border-white shadow-lg transition-all duration-200">
+                    <div id="nomorSantriCenter" class="absolute -bottom-1 -right-1 bg-slate-800 text-white w-12 h-12 flex items-center justify-center rounded-full text-2xl font-bold shadow-xl border-4 border-white transition-all duration-200">?</div>
+                </div>
+                <h2 id="namaSantriCenter" class="text-3xl md:text-4xl font-extrabold text-slate-800 text-center leading-tight mb-2 transition-all duration-200 tracking-tight">Nama Santri</h2>
+                <div class="bg-emerald-50 text-emerald-700 px-5 py-1 rounded-full border border-emerald-200 mb-6 shadow-inner">
+                    <span class="text-base font-semibold tracking-widest uppercase">Kelas: <span id="kelasSantriCenter" class="font-black">X</span></span>
+                </div>
+                <div class="grid grid-cols-2 gap-x-8 gap-y-5 w-full bg-white p-5 md:p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex flex-col text-left"><span class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Nama Orang Tua</span><span id="ortuSantriCenter" class="text-lg font-bold text-slate-700 leading-snug">-</span></div>
+                    <div class="flex flex-col text-left"><span class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Alamat Asal</span><span id="alamatSantriCenter" class="text-lg font-bold text-slate-700 leading-snug">-</span></div>
+                    <div class="flex flex-col text-left border-t border-slate-100 pt-4"><span class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Hobi</span><span id="hobiSantriCenter" class="text-lg font-bold text-slate-700 leading-snug">-</span></div>
+                    <div class="flex flex-col text-left border-t border-slate-100 pt-4"><span class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Cita-Cita</span><span id="citaSantriCenter" class="text-lg font-bold text-slate-700 leading-snug">-</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: SOAL -->
+        <div id="viewSoal" class="absolute inset-0 hidden flex flex-col justify-center items-center px-8 z-30 pt-16">
+            <p id="tampilTeks" class="teks-arab text-6xl lg:text-8xl text-slate-900 mb-8 font-bold leading-tight text-center w-full" dir="rtl"></p>
+            <p id="tampilPertanyaan" class="text-2xl lg:text-4xl text-slate-600 font-medium text-center bg-white/80 px-6 py-3 rounded-2xl shadow-sm border border-slate-100"></p>
+            <div id="areaJawaban" class="hidden flex flex-col items-center bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-400 p-8 rounded-3xl mt-10 shadow-2xl transform transition-all w-3/4 max-w-3xl">
+                <div class="bg-emerald-600 text-white text-xs font-bold uppercase tracking-widest px-5 py-1 rounded-full mb-3 -mt-11 shadow-md">Kunci Jawaban</div>
+                <p id="tampilJawaban" class="text-5xl font-extrabold text-emerald-900 text-center"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // === KONTROL FULLSCREEN ===
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.error("Gagal masuk fullscreen:", err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Sembunyikan tombol otomatis saat Fullscreen aktif, munculkan lagi jika keluar (Esc)
+        document.addEventListener('fullscreenchange', () => {
+            const btn = document.getElementById('btnFullscreen');
+            if (document.fullscreenElement) {
+                btn.classList.add('hidden');
+            } else {
+                btn.classList.remove('hidden');
+            }
+        });
+
+        // Tetap dukung Double Click di mana saja untuk Fullscreen
+        document.body.addEventListener('dblclick', toggleFullscreen);
+
+        const channel = new BroadcastChannel('tajwid_channel'); 
+        let intervalAcak;
+        
+        function getAvatarUrl(name) { 
+            return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=fff&size=256&font-size=0.4&bold=true`; 
+        }
+
+        channel.onmessage = (event) => {
+            const data = event.data;
+            const viewStandby = document.getElementById('viewStandby'); 
+            const viewSantri = document.getElementById('viewSantri'); 
+            const viewSoal = document.getElementById('viewSoal');
+            const headerMini = document.getElementById('headerMini'); 
+            const areaJawaban = document.getElementById('areaJawaban'); 
+            const kartuSantri = document.getElementById('kartuSantri');
+
+            if (data.type === 'ACAK_SANTRI') {
+                viewStandby.classList.add('hidden'); headerMini.style.opacity = '0'; viewSoal.classList.add('hidden'); areaJawaban.classList.add('hidden');
+                viewSantri.classList.remove('hidden'); viewSantri.classList.add('fade-in');
+                kartuSantri.classList.remove('efek-final-card');
+                document.getElementById('nomorSantriCenter').classList.remove('bg-amber-500', 'border-amber-200', 'text-slate-900'); 
+                document.getElementById('nomorSantriCenter').classList.add('bg-slate-800', 'border-white', 'text-white');
+                kartuSantri.classList.add('blur-[1px]', 'opacity-80');
+
+                let speedMs = data.speedMs || 150;
+                let durationMs = data.durationMs || 5000;
+
+                clearInterval(intervalAcak);
+                intervalAcak = setInterval(() => {
+                    let randomIdx = Math.floor(Math.random() * data.semuaSantri.length);
+                    let s = data.semuaSantri[randomIdx];
+                    document.getElementById('fotoSantriCenter').src = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama);
+                    document.getElementById('namaSantriCenter').innerText = s.nama; 
+                    document.getElementById('kelasSantriCenter').innerText = s.kelas; 
+                    document.getElementById('nomorSantriCenter').innerText = randomIdx + 1;
+                    document.getElementById('ortuSantriCenter').innerText = s.ortu || '-'; 
+                    document.getElementById('alamatSantriCenter').innerText = s.alamat || '-'; 
+                    document.getElementById('hobiSantriCenter').innerText = s.hobi || '-'; 
+                    document.getElementById('citaSantriCenter').innerText = s.cita || '-';
+                }, speedMs);
+
+                setTimeout(() => {
+                    clearInterval(intervalAcak);
+                    let finalS = data.santriFinal;
+                    kartuSantri.classList.remove('blur-[1px]', 'opacity-80');
+                    let finalImg = (finalS.foto && finalS.foto.startsWith('data:image')) ? finalS.foto : getAvatarUrl(finalS.nama);
+                    document.getElementById('fotoSantriCenter').src = finalImg; 
+                    document.getElementById('namaSantriCenter').innerText = finalS.nama; 
+                    document.getElementById('kelasSantriCenter').innerText = finalS.kelas; 
+                    document.getElementById('nomorSantriCenter').innerText = data.nomorFinal;
+                    document.getElementById('ortuSantriCenter').innerText = finalS.ortu || '-'; 
+                    document.getElementById('alamatSantriCenter').innerText = finalS.alamat || '-'; 
+                    document.getElementById('hobiSantriCenter').innerText = finalS.hobi || '-'; 
+                    document.getElementById('citaSantriCenter').innerText = finalS.cita || '-';
+                    kartuSantri.classList.add('efek-final-card');
+                    document.getElementById('nomorSantriCenter').classList.remove('bg-slate-800', 'border-white', 'text-white'); 
+                    document.getElementById('nomorSantriCenter').classList.add('bg-amber-500', 'border-amber-200', 'text-slate-900');
+                    document.getElementById('miniFoto').src = finalImg; 
+                    document.getElementById('miniNama').innerText = finalS.nama; 
+                    document.getElementById('miniKelas').innerText = finalS.kelas; 
+                    document.getElementById('miniNomor').innerText = data.nomorFinal;
+                }, durationMs);
+            } 
+            else if (data.type === 'ACAK_SOAL') {
+                viewSantri.classList.add('hidden'); headerMini.style.opacity = '1'; viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in'); areaJawaban.classList.add('hidden');
+                const teksEl = document.getElementById('tampilTeks'); 
+                const tanyaEl = document.getElementById('tampilPertanyaan');
+                teksEl.classList.remove('efek-final'); 
+                teksEl.classList.add('blur-[3px]', 'text-slate-400'); 
+                tanyaEl.classList.add('opacity-40');
+
+                let speedMs = data.speedMs || 150;
+                let durationMs = data.durationMs || 5000;
+
+                clearInterval(intervalAcak);
+                intervalAcak = setInterval(() => {
+                    let randomSoal = data.semuaSoal[Math.floor(Math.random() * data.semuaSoal.length)];
+                    teksEl.innerText = randomSoal.teks; 
+                    tanyaEl.innerText = randomSoal.pertanyaan;
+                }, speedMs);
+
+                setTimeout(() => {
+                    clearInterval(intervalAcak);
+                    teksEl.innerText = data.soalFinal.teks; 
+                    tanyaEl.innerText = data.soalFinal.pertanyaan; 
+                    document.getElementById('tampilJawaban').innerText = data.soalFinal.jawaban;
+                    teksEl.classList.remove('blur-[3px]', 'text-slate-400'); 
+                    tanyaEl.classList.remove('opacity-40'); 
+                    teksEl.classList.add('efek-final'); 
+                    setTimeout(() => teksEl.classList.remove('efek-final'), 700);
+                }, durationMs);
+            } 
+            else if (data.type === 'BUKA_JAWABAN') { 
+                areaJawaban.classList.remove('hidden'); 
+                areaJawaban.animate([ 
+                    { transform: 'translateY(50px) scale(0.9)', opacity: 0 }, 
+                    { transform: 'translateY(0) scale(1)', opacity: 1 } 
+                ], { duration: 600, easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)', fill: 'forwards' }); 
+            }
+            else if (data.type === 'UBAH_UKURAN') { 
+                const layar = document.getElementById('layarUtama'); 
+                layar.classList.remove('w-full', 'h-full'); 
+                if (data.lebar) layar.style.width = `${data.lebar}px`; 
+                if (data.tinggi) layar.style.height = `${data.tinggi}px`; 
+            }
+            else if (data.type === 'RESET_UKURAN') { 
+                const layar = document.getElementById('layarUtama'); 
+                layar.style.width = ''; 
+                layar.style.height = ''; 
+                layar.classList.add('w-full', 'h-full'); 
+            }
+        };
+    </script>
+</body>
+</html>

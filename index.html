@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Alat Demonstrasi Tajwid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style> .hidden-tab { display: none !important; } </style>
+</head>
+<body class="bg-slate-900 min-h-screen font-sans text-slate-200">
+
+<header class="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <h1 class="text-xl font-bold text-emerald-400 tracking-wide uppercase">Admin Dashboard</h1>
+            
+            <nav class="flex space-x-2 bg-slate-900 p-1 rounded-lg border border-slate-700">
+                <button onclick="switchTab('tab-kontrol')" class="tab-btn px-4 py-2 bg-emerald-600 text-white font-semibold rounded-md text-sm transition">Kontrol Layar</button>
+                <button onclick="switchTab('tab-input-soal')" class="tab-btn px-4 py-2 text-slate-400 hover:text-white rounded-md text-sm transition">Data Soal</button>
+                <button onclick="switchTab('tab-input-santri')" class="tab-btn px-4 py-2 text-slate-400 hover:text-white rounded-md text-sm transition">Data Santri</button>
+            </nav>
+
+            <!-- Wadah khusus berukuran tetap agar menu tidak bergeser -->
+            <div class="w-36 h-7 flex items-center justify-center sm:justify-end">
+                <span id="loadingStatus" class="hidden inline-flex items-center gap-1.5 text-xs bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full border border-emerald-500/30 whitespace-nowrap">
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                    Memuat Data...
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto mt-6 px-4 pb-12">
+        <!-- TAB KONTROL LAYAR -->
+        <section id="tab-kontrol" class="tab-content">
+            <div class="bg-slate-800 p-8 rounded-xl shadow-xl border border-slate-700 mb-6 flex flex-col sm:flex-row justify-between items-center bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                <div><h2 class="text-2xl font-bold text-white mb-2">Sistem Proyektor</h2><p class="text-slate-400 text-sm">Buka jendela layar dan geser ke monitor proyektor Anda.</p></div>
+                <button onclick="bukaJendelaLayar()" class="mt-4 sm:mt-0 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-lg transition shadow-lg flex items-center gap-2">Buka Jendela Layar</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- PANEL 1 -->
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-end mb-4 border-b border-slate-700 pb-2">
+                            <h3 class="text-lg font-bold text-emerald-400">TAHAP 1: Pilih Santri</h3>
+                            <button onclick="resetRiwayatSantri()" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-300 px-2 py-1 rounded transition border border-slate-600">Reset Riwayat</button>
+                        </div>
+                        <select id="pilihSantri" class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-md p-3 outline-none mb-6"><option value="">-- ACAK (YANG BELUM TAMPIL) --</option></select>
+                    </div>
+                    <button id="btnAcakSantri" onclick="mulaiAcakSantri()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg">Putar Undian Santri</button>
+                </div>
+                <!-- PANEL 2 -->
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 flex flex-col justify-between opacity-50 transition-opacity" id="panelSoal">
+                    <div><h3 class="text-lg font-bold text-emerald-400 mb-4 border-b border-slate-700 pb-2">TAHAP 2: Pilih Soal</h3>
+                        <select id="pilihSoal" disabled class="w-full bg-slate-900 border border-slate-600 text-slate-200 rounded-md p-3 outline-none mb-6 cursor-not-allowed"><option value="">-- ACAK SELURUH SOAL --</option></select>
+                    </div>
+                    <div class="flex flex-col gap-3">
+                        <button id="btnAcakSoal" onclick="mulaiAcakSoal()" disabled class="w-full bg-slate-600 text-slate-400 font-bold py-4 rounded-lg transition text-lg cursor-not-allowed">Putar Undian Soal</button>
+                        <button id="btnJawaban" onclick="bukaJawaban()" disabled class="w-full bg-slate-700 text-slate-500 font-bold py-3 rounded-lg transition cursor-not-allowed">Buka Kunci Jawaban</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                <!-- PENGATURAN EFEK -->
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                    <h3 class="text-amber-400 font-bold mb-4 border-b border-slate-700 pb-2">Pengaturan Efek Undian</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Kecepatan (ms)</label>
+                            <input type="number" id="inputSpeed" value="180" class="w-full bg-slate-900 border border-slate-600 text-white rounded-md p-2 outline-none focus:border-emerald-500">
+                            <span class="text-[10px] text-slate-500">*Makin besar = Makin lambat.</span>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Durasi (Detik)</label>
+                            <input type="number" id="inputDuration" value="5" class="w-full bg-slate-900 border border-slate-600 text-white rounded-md p-2 outline-none focus:border-emerald-500">
+                            <span class="text-[10px] text-slate-500">*Lama mesin mengacak.</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- UKURAN LAYAR -->
+                <div class="bg-slate-800 p-6 rounded-xl border border-slate-700">
+                    <h3 class="text-slate-300 font-bold mb-4 border-b border-slate-700 pb-2">Ukuran Layar Proyektor</h3>
+                    <div class="flex flex-col gap-3">
+                        <div class="flex items-center gap-3">
+                            <input type="number" id="inputLebarLayar" placeholder="Lebar (px)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-md p-2 px-3 outline-none focus:border-emerald-500" oninput="aturUkuranLayar()">
+                            <span class="text-slate-500 font-bold">X</span>
+                            <input type="number" id="inputTinggiLayar" placeholder="Tinggi (px)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-md p-2 px-3 outline-none focus:border-emerald-500" oninput="aturUkuranLayar()">
+                        </div>
+                        <button onclick="resetUkuranLayar()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 px-4 rounded-md transition font-semibold">Reset ke Ukuran Default</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB KELOLA SOAL -->
+        <section id="tab-input-soal" class="tab-content hidden-tab bg-slate-800 p-8 rounded-xl border border-slate-700">
+            <h2 id="judulFormSoal" class="text-xl font-bold text-white mb-6 border-b border-slate-700 pb-4">Tambah Soal Baru</h2>
+            <form id="formSoal" onsubmit="submitSoal(event)">
+                <input type="hidden" id="editSoalId" value="">
+                <div class="mb-4"><input type="text" id="inputTeks" placeholder="Teks Arab (Potongan Ayat)" required dir="rtl" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-2xl font-serif"></div>
+                <div class="mb-4"><input type="text" id="inputPertanyaan" placeholder="Pertanyaan (Hukum bacaan pada lafadz...)" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3"></div>
+                <div class="mb-6"><input type="text" id="inputJawaban" placeholder="Kunci Jawaban" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3"></div>
+                <div class="flex gap-4">
+                    <button type="submit" id="btnSubmitSoal" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-lg flex-grow transition">Simpan Soal ke Database</button>
+                    <button type="button" id="btnCancelSoal" onclick="batalEditSoal()" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-6 rounded-lg transition">Batal Edit</button>
+                </div>
+            </form>
+            <div class="mt-12">
+                <h3 class="text-lg font-bold text-emerald-400 mb-4 border-b border-slate-700 pb-2">Daftar Soal Tersedia</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-slate-300 text-sm">
+                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3 rounded-tl-lg">Teks Arab</th><th class="p-3">Pertanyaan</th><th class="p-3">Jawaban</th><th class="p-3 rounded-tr-lg">Aksi</th></tr></thead>
+                        <tbody id="tabelSoalBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB KELOLA SANTRI -->
+        <section id="tab-input-santri" class="tab-content hidden-tab bg-slate-800 p-8 rounded-xl border border-slate-700">
+            <h2 id="judulFormSantri" class="text-xl font-bold text-emerald-400 mb-6 border-b border-slate-700 pb-4">Registrasi Biodata Santri Lengkap</h2>
+            <form id="formSantri" onsubmit="submitSantri(event)">
+                <input type="hidden" id="editSantriId" value="">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div><label class="block text-sm text-slate-400 mb-1">Nama Lengkap</label><input type="text" id="inputNama" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 outline-none"></div>
+                    <div><label class="block text-sm text-slate-400 mb-1">Kelas / Tingkat</label><input type="text" id="inputKelas" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 outline-none"></div>
+                    <div class="md:col-span-2"><label class="block text-sm text-slate-400 mb-1">Upload Foto Santri</label>
+                        <div class="flex items-center gap-4">
+                            <input type="file" id="inputFileFoto" accept="image/*" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-emerald-50 file:text-emerald-700" onchange="convertFoto(event)">
+                            <input type="hidden" id="inputFotoBase64">
+                            <img id="previewFoto" src="" class="w-12 h-12 rounded-full object-cover hidden border border-slate-500">
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 border-t border-slate-700 pt-4 mt-2"><h3 class="text-slate-300 font-bold mb-4">Informasi Tambahan</h3></div>
+                    <div><label class="block text-sm text-slate-400 mb-1">Nama Ayah & Ibu</label><input type="text" id="inputOrtu" placeholder="Bpk. X dan Ibu Y" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 outline-none"></div>
+                    <div><label class="block text-sm text-slate-400 mb-1">Alamat (Asal Daerah)</label><input type="text" id="inputAlamat" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 outline-none"></div>
+                    <div><label class="block text-sm text-slate-400 mb-1">Hobi</label><input type="text" id="inputHobi" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 outline-none"></div>
+                    <div><label class="block text-sm text-slate-400 mb-1">Cita-Cita</label><input type="text" id="inputCita" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 outline-none"></div>
+                </div>
+                <div class="flex gap-4">
+                    <button type="submit" id="btnSubmitSantri" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-lg flex-grow transition">Simpan Data Santri</button>
+                    <button type="button" id="btnCancelSantri" onclick="batalEditSantri()" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-6 rounded-lg transition">Batal Edit</button>
+                </div>
+            </form>
+            <div class="mt-12">
+                <h3 class="text-lg font-bold text-emerald-400 mb-4 border-b border-slate-700 pb-2">Daftar Santri Terdaftar</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-slate-300 text-sm">
+                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3 rounded-tl-lg">Santri</th><th class="p-3">Kelas</th><th class="p-3">Asal</th><th class="p-3 rounded-tr-lg">Aksi</th></tr></thead>
+                        <tbody id="tabelSantriBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="app.js"></script>
+</body>
+</html>
