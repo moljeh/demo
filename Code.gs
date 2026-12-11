@@ -13,8 +13,8 @@ function checkAndCreateSheets() {
   let wsSoal = ss.getSheetByName('Soal');
   if (!wsSoal) {
     wsSoal = ss.insertSheet('Soal');
-    wsSoal.appendRow(['Timestamp', 'Teks Ayat', 'Pertanyaan', 'Jawaban Tajwid']);
-    wsSoal.getRange(1, 1, 1, 4).setFontWeight("bold").setBackground("#e2e8f0");
+    wsSoal.appendRow(['Timestamp', 'Teks Ayat', 'Pertanyaan', 'Jawaban Tajwid', 'Sumber Ayat']);
+    wsSoal.getRange(1, 1, 1, 5).setFontWeight("bold").setBackground("#e2e8f0");
   }
   
   return { wsSantri, wsSoal };
@@ -38,7 +38,7 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
     } 
     if (data.action === 'addSoal') {
-      sheets.wsSoal.appendRow([new Date(), data.teks, data.pertanyaan, data.jawaban]);
+      sheets.wsSoal.appendRow([new Date(), data.teks, data.pertanyaan, data.jawaban, data.sumber || '']);
       return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -50,7 +50,7 @@ function doPost(e) {
     }
     if (data.action === 'updateSoal') {
       const row = data.id + 2;
-      sheets.wsSoal.getRange(row, 1, 1, 4).setValues([[new Date(), data.teks, data.pertanyaan, data.jawaban]]);
+      sheets.wsSoal.getRange(row, 1, 1, 5).setValues([[new Date(), data.teks, data.pertanyaan, data.jawaban, data.sumber || '']]);
       return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -95,7 +95,12 @@ function doGet(e) {
           nama: row[1] || '', kelas: row[2] || '', foto: row[3] || '', 
           ortu: row[4] || '', alamat: row[5] || '', hobi: row[6] || '', cita: row[7] || ''
       }));
-      const soalFormat = dataSoal.map(row => ({ teks: row[1], pertanyaan: row[2], jawaban: row[3] }));
+      const soalFormat = dataSoal.map(row => ({ 
+          teks: row[1] || '', 
+          pertanyaan: row[2] || '', 
+          jawaban: row[3] || '',
+          sumber: row[4] || ''
+      }));
       
       return ContentService.createTextOutput(JSON.stringify({ success: true, santri: santriFormat, soal: soalFormat }))
         .setMimeType(ContentService.MimeType.JSON);

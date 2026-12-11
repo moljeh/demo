@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBIKM2fLzE-2m_GYcC2VQnqYAgRDBPhI_L4OyJ8Xge1m1mSDVDHDjPtPJGWAp9z3fP/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwS5Y562aiF0FWF6JKqyrZMfpWlgCnEW6QlnJ1Y4AzElbwReHtqXDxNzIhhT1huvZfU/exec";
 
 const channel = new BroadcastChannel('tajwid_channel');
 let globalSantri = []; 
@@ -6,6 +6,7 @@ let globalSoal = [];
 let soalAktif = null;
 let santriSudahTampil = []; 
 let soalSudahTampil = [];
+let ukuranAyat = 72; // Default ukuran teks ayat (px)
 
 const swalConfig = { background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#059669', cancelButtonColor: '#64748b' };
 function getAvatarUrl(name) { return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=fff&size=128&bold=true`; }
@@ -87,6 +88,13 @@ function loadSettings() {
     const savedTinggi = localStorage.getItem('tajwid_tinggi');
     if (savedLebar) document.getElementById('inputLebarLayar').value = savedLebar;
     if (savedTinggi) document.getElementById('inputTinggiLayar').value = savedTinggi;
+
+    const savedUkuranAyat = localStorage.getItem('tajwid_ukuran_ayat');
+    if (savedUkuranAyat) {
+        ukuranAyat = parseInt(savedUkuranAyat) || 72;
+        const lbl = document.getElementById('labelUkuranAyat');
+        if (lbl) lbl.innerText = `${ukuranAyat}px`;
+    }
 }
 
 function bukaJendelaLayar() {
@@ -118,6 +126,23 @@ function resetUkuranLayar() {
     document.getElementById('inputTinggiLayar').value = ''; 
     saveSettings(); 
     kirimPerintah({ type: 'RESET_UKURAN' }); 
+}
+
+// === KONTROL UKURAN AYAT DI LAYAR ===
+function ubahUkuranAyat(delta) {
+    ukuranAyat = Math.max(32, Math.min(140, ukuranAyat + delta));
+    const lbl = document.getElementById('labelUkuranAyat');
+    if (lbl) lbl.innerText = `${ukuranAyat}px`;
+    localStorage.setItem('tajwid_ukuran_ayat', ukuranAyat);
+    kirimPerintah({ type: 'UBAH_UKURAN_AYAT', size: ukuranAyat });
+}
+
+function resetUkuranAyat() {
+    ukuranAyat = 72;
+    const lbl = document.getElementById('labelUkuranAyat');
+    if (lbl) lbl.innerText = `${ukuranAyat}px`;
+    localStorage.setItem('tajwid_ukuran_ayat', ukuranAyat);
+    kirimPerintah({ type: 'UBAH_UKURAN_AYAT', size: ukuranAyat });
 }
 
 function switchTab(tabId) { 
@@ -196,7 +221,10 @@ function populateDropdowns() {
     globalSoal.forEach((soal, index) => { 
         const isTampil = soalSudahTampil.includes(index);
         const label = isTampil ? ' ✅ (Sudah)' : '';
-        selSoal.innerHTML += `<option value="${index}">${index + 1}. ${soal.pertanyaan.substring(0, 40)}...${label}</option>`; 
+        const preview = (soal.pertanyaan && soal.pertanyaan.trim() !== '') 
+            ? soal.pertanyaan.substring(0, 40) 
+            : (soal.sumber || soal.teks || 'Soal').substring(0, 40);
+        selSoal.innerHTML += `<option value="${index}">${index + 1}. ${preview}...${label}</option>`; 
     });
 
     if (prevSantri !== "" && prevSantri < globalSantri.length) selSantri.value = prevSantri;
@@ -220,9 +248,13 @@ function renderTables() {
 
     const tbSoal = document.getElementById('tabelSoalBody'); tbSoal.innerHTML = '';
     globalSoal.forEach((s, i) => { 
+        const badgeSumber = s.sumber ? `<div class="text-[11px] text-emerald-400 font-sans mt-1">${s.sumber}</div>` : '';
         tbSoal.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
-            <td class="p-3 font-serif text-right text-lg" dir="rtl">${s.teks}</td>
-            <td class="p-3">${s.pertanyaan}</td>
+            <td class="p-3 text-right">
+                <div class="font-serif text-lg" dir="rtl">${s.teks}</div>
+                ${badgeSumber}
+            </td>
+            <td class="p-3">${s.pertanyaan || '-'}</td>
             <td class="p-3 font-bold text-emerald-400">${s.jawaban}</td>
             <td class="p-3 whitespace-nowrap">
                 <button onclick="editSoal(${i})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
@@ -236,6 +268,7 @@ function editSoal(index) {
     const s = globalSoal[index]; 
     document.getElementById('editSoalId').value = index; 
     document.getElementById('inputTeks').value = s.teks; 
+    document.getElementById('inputSumber').value = s.sumber || ''; 
     document.getElementById('inputPertanyaan').value = s.pertanyaan; 
     document.getElementById('inputJawaban').value = s.jawaban; 
     document.getElementById('judulFormSoal').innerText = "Edit Data Soal"; 
@@ -306,7 +339,14 @@ async function hapusData(tipe, index) {
 async function submitSoal(e) { 
     e.preventDefault(); toggleLoading(true); 
     const id = document.getElementById('editSoalId').value; 
-    await postData({ action: id !== "" ? 'updateSoal' : 'addSoal', id: id !== "" ? parseInt(id) : null, teks: document.getElementById('inputTeks').value, pertanyaan: document.getElementById('inputPertanyaan').value, jawaban: document.getElementById('inputJawaban').value }); 
+    await postData({ 
+        action: id !== "" ? 'updateSoal' : 'addSoal', 
+        id: id !== "" ? parseInt(id) : null, 
+        teks: document.getElementById('inputTeks').value, 
+        sumber: document.getElementById('inputSumber').value,
+        pertanyaan: document.getElementById('inputPertanyaan').value, 
+        jawaban: document.getElementById('inputJawaban').value 
+    }); 
     batalEditSoal(); await fetchData(); kirimPerintah({ type: 'RELOAD_DATA' });
 }
 

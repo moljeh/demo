@@ -118,6 +118,17 @@
                         <button id="btnPapanSoal" onclick="tampilkanPapanSoal()" disabled class="w-full mb-3.5 bg-slate-700 text-slate-500 font-bold py-2.5 px-3 rounded-lg transition text-xs sm:text-sm cursor-not-allowed border border-slate-600">
                             Tampilkan Urutan Soal ke Layar
                         </button>
+
+                        <!-- KONTROL UKURAN AYAT -->
+                        <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2 mb-3.5">
+                            <span class="text-xs text-slate-400 font-semibold">Ukuran Ayat:</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="ubahUkuranAyat(-8)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
+                                <span id="labelUkuranAyat" class="text-xs font-mono text-emerald-400 w-11 text-center">72px</span>
+                                <button type="button" onclick="ubahUkuranAyat(8)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
+                                <button type="button" onclick="resetUkuranAyat()" title="Reset Ukuran Ayat" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded text-[11px] border border-slate-600 transition">Reset</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="flex flex-col gap-2.5 sm:gap-3">
                         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -136,14 +147,23 @@
             </div>
         </section>
 
-        <!-- TAB KELOLA SOAL -->
+<!-- TAB KELOLA SOAL -->
         <section id="tab-input-soal" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
             <h2 id="judulFormSoal" class="text-lg sm:text-xl font-bold text-white mb-5 border-b border-slate-700 pb-3">Tambah Soal Baru</h2>
             <form id="formSoal" onsubmit="submitSoal(event)">
                 <input type="hidden" id="editSoalId" value="">
-                <div class="mb-3.5"><input type="text" id="inputTeks" placeholder="Teks Arab (Potongan Ayat)" required dir="rtl" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-xl sm:text-2xl font-serif"></div>
-                <div class="mb-3.5"><input type="text" id="inputPertanyaan" placeholder="Pertanyaan (Hukum bacaan pada lafadz...)" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base"></div>
-                <div class="mb-5"><input type="text" id="inputJawaban" placeholder="Kunci Jawaban" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base"></div>
+                <div class="mb-3.5">
+                    <input type="text" id="inputTeks" placeholder="Teks Arab (Potongan Ayat)" required dir="rtl" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-xl sm:text-2xl font-serif">
+                </div>
+                <div class="mb-3.5">
+                    <input type="text" id="inputSumber" placeholder="Sumber Ayat (Contoh: QS. Al-Baqarah: 144 - 146)" class="w-full bg-slate-900 border border-slate-600 text-emerald-300 rounded-lg p-3 text-sm sm:text-base">
+                </div>
+                <div class="mb-3.5">
+                    <input type="text" id="inputPertanyaan" placeholder="Pertanyaan (Hukum bacaan pada lafadz...)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
+                </div>
+                <div class="mb-5">
+                    <input type="text" id="inputJawaban" placeholder="Kunci Jawaban" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
+                </div>
                 <div class="flex gap-3">
                     <button type="submit" id="btnSubmitSoal" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg flex-grow transition text-sm sm:text-base">Simpan Soal ke Database</button>
                     <button type="button" id="btnCancelSoal" onclick="batalEditSoal()" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg transition text-sm sm:text-base">Batal</button>
@@ -153,7 +173,7 @@
                 <h3 class="text-base sm:text-lg font-bold text-emerald-400 mb-3 border-b border-slate-700 pb-2">Daftar Soal Tersedia</h3>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-slate-300 text-xs sm:text-sm">
-                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3 rounded-tl-lg">Teks Arab</th><th class="p-3">Pertanyaan</th><th class="p-3">Jawaban</th><th class="p-3 rounded-tr-lg">Aksi</th></tr></thead>
+                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3 rounded-tl-lg">Teks Arab & Sumber</th><th class="p-3">Pertanyaan</th><th class="p-3">Jawaban</th><th class="p-3 rounded-tr-lg">Aksi</th></tr></thead>
                         <tbody id="tabelSoalBody"></tbody>
                     </table>
                 </div>
@@ -259,7 +279,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="app.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>
