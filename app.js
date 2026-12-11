@@ -1,4 +1,3 @@
-// GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBIKM2fLzE-2m_GYcC2VQnqYAgRDBPhI_L4OyJ8Xge1m1mSDVDHDjPtPJGWAp9z3fP/exec";
 
 const channel = new BroadcastChannel('tajwid_channel');
@@ -36,19 +35,41 @@ function saveSettings() {
 }
 
 function loadSettings() {
-    if(localStorage.getItem('tajwid_speed')) document.getElementById('inputSpeed').value = localStorage.getItem('tajwid_speed');
-    if(localStorage.getItem('tajwid_duration')) document.getElementById('inputDuration').value = localStorage.getItem('tajwid_duration');
+    if (localStorage.getItem('tajwid_speed')) document.getElementById('inputSpeed').value = localStorage.getItem('tajwid_speed');
+    if (localStorage.getItem('tajwid_duration')) document.getElementById('inputDuration').value = localStorage.getItem('tajwid_duration');
     
-    const savedRiwayatSantri = localStorage.getItem('tajwid_santri_tampil');
-    if(savedRiwayatSantri) santriSudahTampil = JSON.parse(savedRiwayatSantri);
+    try {
+        const savedRiwayatSantri = localStorage.getItem('tajwid_santri_tampil');
+        if (savedRiwayatSantri) santriSudahTampil = JSON.parse(savedRiwayatSantri) || [];
+    } catch (e) {
+        santriSudahTampil = [];
+        localStorage.removeItem('tajwid_santri_tampil');
+    }
 
-    const savedRiwayatSoal = localStorage.getItem('tajwid_soal_tampil');
-    if(savedRiwayatSoal) soalSudahTampil = JSON.parse(savedRiwayatSoal);
+    try {
+        const savedRiwayatSoal = localStorage.getItem('tajwid_soal_tampil');
+        if (savedRiwayatSoal) soalSudahTampil = JSON.parse(savedRiwayatSoal) || [];
+    } catch (e) {
+        soalSudahTampil = [];
+        localStorage.removeItem('tajwid_soal_tampil');
+    }
 
     const savedLebar = localStorage.getItem('tajwid_lebar'); 
     const savedTinggi = localStorage.getItem('tajwid_tinggi');
-    if(savedLebar) document.getElementById('inputLebarLayar').value = savedLebar;
-    if(savedTinggi) document.getElementById('inputTinggiLayar').value = savedTinggi;
+    if (savedLebar) document.getElementById('inputLebarLayar').value = savedLebar;
+    if (savedTinggi) document.getElementById('inputTinggiLayar').value = savedTinggi;
+}
+
+function bukaJendelaLayar() {
+    const win = window.open('layar.html', '_blank');
+    if (!win) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Pop-up Diblokir',
+            text: 'Browser memblokir jendela baru. Silakan buka layar.html secara manual di tab baru.',
+            ...swalConfig
+        });
+    }
 }
 
 function bukaJendelaLayar() { window.open('layar.html', 'LayarProyektor', 'width=1280,height=720'); }
@@ -113,7 +134,7 @@ function convertFoto(event) {
 async function fetchData() {
     toggleLoading(true);
     try {
-        const response = await fetch(`${APPS_SCRIPT_URL}?action=getData`); 
+        const response = await fetch(`${APPS_SCRIPT_URL}?action=getData&t=${Date.now()}`); 
         const result = await response.json();
         if (result.success) { 
             globalSantri = result.santri; 
@@ -139,7 +160,6 @@ function populateDropdowns() {
     selSantri.innerHTML = '<option value="">-- ACAK (YANG BELUM TAMPIL) --</option>'; 
     selSoal.innerHTML = '<option value="">-- ACAK (YANG BELUM TAMPIL) --</option>';
     
-    // Semua opsi tetap bisa dipilih manual, yang sudah tampil diberi tanda ✅
     globalSantri.forEach((santri, index) => { 
         const isTampil = santriSudahTampil.includes(index);
         const label = isTampil ? ' ✅ (Sudah)' : '';
@@ -299,18 +319,6 @@ function aktifkanPanelSoal() {
     btnManualSoal.classList.add('bg-sky-600', 'hover:bg-sky-500', 'text-white', 'shadow-lg');
 }
 
-// === TAMPILKAN PAPAN URUTAN SOAL KE LAYAR ===
-function tampilkanPapanSoal() {
-    if (globalSoal.length === 0) {
-        Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig });
-        return;
-    }
-    kirimPerintah({
-        type: 'TAMPIL_PAPAN_SOAL',
-        sudahTampil: soalSudahTampil
-    });
-}
-
 function aktifkanTombolJawaban() {
     const btnJawaban = document.getElementById('btnJawaban'); 
     btnJawaban.disabled = false; 
@@ -338,6 +346,44 @@ function resetRiwayatSoal() {
             localStorage.removeItem('tajwid_soal_tampil'); 
             populateDropdowns();
         }
+    });
+}
+
+// === RESET LAYAR PROYEKTOR ===
+function resetLayarProyektor() {
+    kirimPerintah({ type: 'RESET_LAYAR' });
+    Swal.fire({
+        icon: 'success',
+        title: 'Layar Direset',
+        text: 'Layar proyektor dikembalikan ke tampilan bersih.',
+        timer: 1300,
+        showConfirmButton: false,
+        ...swalConfig
+    });
+}
+
+// === SHOW SANTRI (TAMPILKAN SEMUA SANTRI & FOTO KE LAYAR) ===
+function showSantri() {
+    if (globalSantri.length === 0) {
+        Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig });
+        return;
+    }
+
+    kirimPerintah({
+        type: 'SHOW_SANTRI',
+        sudahTampil: santriSudahTampil
+    });
+}
+
+// === TAMPILKAN PAPAN URUTAN SOAL KE LAYAR ===
+function tampilkanPapanSoal() {
+    if (globalSoal.length === 0) {
+        Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig });
+        return;
+    }
+    kirimPerintah({
+        type: 'TAMPIL_PAPAN_SOAL',
+        sudahTampil: soalSudahTampil
     });
 }
 
@@ -381,7 +427,7 @@ function mulaiAcakSantri() {
     }, duration);
 }
 
-// === TAHAP 1B: BUKA MANUAL SANTRI (TANPA ACAK) ===
+// === TAHAP 1B: BUKA MANUAL SANTRI ===
 function tampilSantriManual() {
     if (globalSantri.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); return; }
 
@@ -442,7 +488,7 @@ function mulaiAcakSoal() {
     }, duration);
 }
 
-// === TAHAP 2B: BUKA MANUAL SOAL (TANPA ACAK) ===
+// === TAHAP 2B: BUKA MANUAL SOAL ===
 function tampilSoalManual() {
     if (globalSoal.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig }); return; }
 
