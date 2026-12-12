@@ -76,15 +76,50 @@
             transition: transform 0.2s ease-out;
         }
 
-        /* Animasi Muncul Bergantian untuk Galeri Semua Santri */
+        /* Kartu Santri Tersembunyi Sempurna Sebelum Gilirannya */
+        .santri-tersembunyi {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(16px) scale(0.95);
+        }
+
+        /* Animasi Muncul Kartu Santri Saat Gilirannya Tiba */
         @keyframes santriCardPop {
-            0% { opacity: 0; transform: translateY(25px) scale(0.85); }
-            70% { opacity: 1; transform: translateY(-4px) scale(1.03); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% {
+                opacity: 0;
+                visibility: visible;
+                transform: translateY(16px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0) scale(1);
+            }
         }
         .anim-santri-grid {
-            opacity: 0;
-            animation: santriCardPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: santriCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Foto Muncul Berurutan Satu per Satu */
+        @keyframes fotoSantriMuncul {
+            0% {
+                opacity: 0;
+                transform: scale(0.4);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.12);
+                box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+            }
+        }
+        .anim-foto-berurutan {
+            animation: fotoSantriMuncul 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         /* Animasi Turun Berurutan dari Atas untuk Kartu Santri */
@@ -276,6 +311,12 @@
         let lastCommandId = 0;
         let isFirstPoll = true;
         let intervalAcak;
+        let santriSeqTimers = [];
+
+        function bersihkanEfekSantri() {
+            santriSeqTimers.forEach(t => clearTimeout(t));
+            santriSeqTimers = [];
+        }
 
         // === MESIN EFEK SUARA BROADCAST EDITION (WEB AUDIO API - TANPA MP3) ===
         let audioCtx = null;
@@ -377,6 +418,43 @@
                 osc.stop(now + 0.045);
             },
 
+            // Bunyi "tink" jernih & renyah saat tiap foto santri muncul berurutan
+            tink() {
+                if (!audioAktif) return;
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                const osc = audioCtx.createOscillator();
+                const overtone = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const overGain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1760, now);
+                osc.frequency.exponentialRampToValueAtTime(1975, now + 0.08);
+
+                overtone.type = 'sine';
+                overtone.frequency.setValueAtTime(3520, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+                overGain.gain.setValueAtTime(0.0001, now);
+                overGain.gain.linearRampToValueAtTime(0.05, now + 0.005);
+                overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+                osc.connect(gain);
+                overtone.connect(overGain);
+                gain.connect(audioCtx.destination);
+                overGain.connect(audioCtx.destination);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + 0.25);
+                overtone.stop(now + 0.15);
+            },
+
             fanfare() {
                 this.whoosh(0.25, 0.06);
                 const intro = [392.00, 523.25, 659.25, 783.99];
@@ -447,6 +525,7 @@
         }
 
         function sembunyikanSemuaView() {
+            bersihkanEfekSantri();
             document.getElementById('viewStandby').classList.add('hidden');
             document.getElementById('viewSantri').classList.add('hidden');
             document.getElementById('viewSoal').classList.add('hidden');
@@ -657,36 +736,57 @@
 
                 grid.className = `grid w-full max-w-[1180px] flex-1 content-center items-center justify-center my-2 ${colsClass}`;
 
+                const stepMs = total <= 15 ? 240 : (total <= 25 ? 170 : 120);
+                const maxDelayMs = 5500;
+                const cardsHtml = [];
+
                 localSantri.forEach((s, idx) => {
                     const isSudah = sudahTampil.includes(idx);
                     const img = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama);
-                    const delay = Math.min(idx * 0.06, 1.4).toFixed(2);
 
                     if (isSudah) {
-                        grid.innerHTML += `
-                            <div style="animation-delay: ${delay}s" class="anim-santri-grid bg-slate-100/90 border-2 border-slate-200 rounded-2xl ${cardPad} flex flex-col items-center text-center opacity-55 grayscale-[45%]">
-                                <div class="relative mb-2">
+                        cardsHtml.push(`
+                            <div id="santriCard_${idx}" class="santri-tersembunyi bg-slate-100/90 border-2 border-slate-200 rounded-2xl ${cardPad} flex flex-col items-center text-center opacity-55 grayscale-[45%]">
+                                <div id="santriFoto_${idx}" class="relative mb-2 rounded-full">
                                     <img src="${img}" class="${imgSize} rounded-full object-cover border-4 border-slate-200 shadow-sm">
                                     <div class="absolute -bottom-1 -right-1 bg-slate-400 text-white ${badgeSize} flex items-center justify-center rounded-full font-bold border-2 border-white">${idx + 1}</div>
                                 </div>
                                 <h3 class="${nameClass} font-extrabold text-slate-500 leading-tight line-clamp-1 w-full">${s.nama}</h3>
                                 <span class="${kelasClass} font-bold text-slate-400 uppercase tracking-wider">${s.kelas} • Sudah</span>
-                            </div>`;
+                            </div>`);
                     } else {
-                        grid.innerHTML += `
-                            <div style="animation-delay: ${delay}s" class="anim-santri-grid bg-white/95 border-2 border-amber-300/80 rounded-2xl ${cardPad} flex flex-col items-center text-center shadow-md shadow-emerald-900/10">
-                                <div class="relative mb-2">
+                        cardsHtml.push(`
+                            <div id="santriCard_${idx}" class="santri-tersembunyi bg-white/95 border-2 border-amber-300/80 rounded-2xl ${cardPad} flex flex-col items-center text-center shadow-md shadow-emerald-900/10">
+                                <div id="santriFoto_${idx}" class="relative mb-2 rounded-full">
                                     <img src="${img}" class="${imgSize} rounded-full object-cover border-4 border-emerald-600 shadow-md">
                                     <div class="absolute -bottom-1 -right-1 bg-amber-500 text-emerald-950 ${badgeSize} flex items-center justify-center rounded-full font-extrabold border-2 border-white shadow">${idx + 1}</div>
                                 </div>
                                 <h3 class="${nameClass} font-extrabold text-emerald-950 leading-tight line-clamp-1 w-full">${s.nama}</h3>
                                 <span class="${kelasClass} font-bold text-emerald-800 bg-emerald-50 rounded-full border border-emerald-200 uppercase tracking-wider">${s.kelas}</span>
-                            </div>`;
+                            </div>`);
                     }
                 });
 
+                grid.innerHTML = cardsHtml.join('');
                 viewSemuaSantri.classList.remove('hidden');
-                SoundFX.chime();
+
+                // Munculkan kartu & foto santri satu per satu tepat saat bunyi "tink" berbunyi
+                localSantri.forEach((_, idx) => {
+                    const delayMs = Math.min(idx * stepMs, maxDelayMs);
+                    const timerId = setTimeout(() => {
+                        const cardEl = document.getElementById(`santriCard_${idx}`);
+                        const fotoEl = document.getElementById(`santriFoto_${idx}`);
+                        if (cardEl) {
+                            cardEl.classList.remove('santri-tersembunyi');
+                            cardEl.classList.add('anim-santri-grid');
+                        }
+                        if (fotoEl) {
+                            fotoEl.classList.add('anim-foto-berurutan');
+                        }
+                        SoundFX.tink();
+                    }, delayMs);
+                    santriSeqTimers.push(timerId);
+                });
             }
             else if (data.type === 'TAMPIL_PAPAN_SOAL') {
                 if (localSoal.length === 0) return;
