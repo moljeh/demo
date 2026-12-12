@@ -4,9 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Alat Demonstrasi Tajwid</title>
-	
-	
-	<!-- Favicon (Ikon di Tab Browser) -->
+
+    <!-- Favicon (Ikon di Tab Browser) -->
     <link rel="icon" type="image/png" href="logo.png">
 
     <!-- Deskripsi & Gambar Preview Saat Dibagikan ke Grup -->
@@ -17,8 +16,7 @@
     <meta property="og:url" content="https://demo.madasa.ponpes.id/">
     <meta property="og:image" content="https://demo.madasa.ponpes.id/logo.png">
     <meta property="og:image:type" content="image/png">
-	
-	
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     <style>
@@ -43,6 +41,28 @@
     </style>
 </head>
 <body class="bg-slate-900 min-h-screen font-sans text-slate-200">
+
+    <!-- OVERLAY LOGIN ADMIN -->
+    <div id="loginOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="anim-modal bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-6 sm:p-7 text-center">
+            <img src="logo.png" alt="Logo AT TANZIL" class="w-20 h-20 mx-auto mb-4 rounded-2xl object-contain bg-white/5 p-1.5 border border-emerald-500/30 shadow-lg">
+            <h2 class="text-xl font-bold text-white mb-1">Akses Admin</h2>
+            <p class="text-xs text-slate-400 mb-5">Masukkan password untuk mengelola sistem demonstrasi & layar proyektor.</p>
+
+            <form onsubmit="prosesLogin(event)" class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5 font-semibold">Password Admin</label>
+                    <div class="relative">
+                        <input type="password" id="inputLoginPassword" required placeholder="Masukkan password..." autocomplete="current-password" class="w-full bg-slate-900 border border-slate-600 focus:border-emerald-500 text-white rounded-xl py-3 pl-4 pr-11 text-sm outline-none transition">
+                        <button type="button" id="btnToggle_inputLoginPassword" onclick="toggleLihatPassword('inputLoginPassword')" class="absolute inset-y-0 right-0 px-3.5 text-slate-400 hover:text-emerald-400 flex items-center justify-center transition cursor-pointer" title="Lihat Password" aria-label="Lihat Password"></button>
+                    </div>
+                </div>
+                <button type="submit" id="btnLoginSubmit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg text-sm active:scale-95">
+                    Masuk Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- HEADER RESPONSIF -->
     <header class="bg-slate-800/95 backdrop-blur-md border-b border-slate-700 px-3 py-3 sm:p-4 sticky top-0 z-40">
@@ -102,9 +122,9 @@
                     <button type="button" onclick="resetLayarProyektor()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 sm:py-3 px-3 sm:px-5 rounded-lg transition shadow-lg text-xs sm:text-sm text-center cursor-pointer active:scale-95">
                         Reset Layar
                     </button>
-                    <a href="layar.html" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 sm:py-3 px-3 sm:px-6 rounded-lg transition shadow-lg text-xs sm:text-sm text-center flex items-center justify-center no-underline active:scale-95">
-                        Buka Layar
-                    </a>
+                    <a href="layar" target="_blank" rel="noopener noreferrer" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 sm:py-3 px-3 sm:px-6 rounded-lg transition shadow-lg text-xs sm:text-sm text-center flex items-center justify-center no-underline active:scale-95">
+    Buka Layar
+</a>
                 </div>
             </div>
             
@@ -380,6 +400,37 @@
                         </button>
                     </div>
                 </div>
+                <!-- KEAMANAN & GANTI PASSWORD -->
+                <div>
+                    <h4 class="text-emerald-400 font-bold text-sm mb-3 border-b border-slate-700 pb-1.5">Keamanan & Password Admin</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-xs text-slate-400 mb-1 block">Password Lama</label>
+                            <div class="relative">
+                                <input type="password" id="inputPassLama" placeholder="Masukkan password saat ini" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 pr-10 text-sm outline-none focus:border-emerald-500">
+                               <button type="button" id="btnToggle_inputPassLama" onclick="toggleLihatPassword('inputPassLama')" class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-emerald-400 flex items-center justify-center transition cursor-pointer" title="Lihat Password" aria-label="Lihat Password"></button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-slate-400 mb-1 block">Password Baru</label>
+                                <input type="password" id="inputPassBaru" placeholder="Min. 4 karakter" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-400 mb-1 block">Ulangi Password Baru</label>
+                                <input type="password" id="inputPassKonfirmasi" placeholder="Ketik ulang" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-2.5 text-sm outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <button type="button" id="btnSimpanPassword" onclick="ubahPasswordAdmin()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 px-4 rounded-lg transition text-xs sm:text-sm active:scale-95">
+                                Ganti Password
+                            </button>
+                            <button type="button" onclick="logoutAdmin()" class="w-full bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-bold py-2.5 px-4 rounded-lg transition text-xs sm:text-sm active:scale-95">
+                                Kunci / Keluar
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-900/50 flex justify-end">
                 <button type="button" onclick="tutupModalPengaturan()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-lg transition text-sm">
@@ -390,6 +441,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="app.js?v=8"></script>
+    <script src="config.js?v=1"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>

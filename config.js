@@ -1,0 +1,1 @@
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyv796Y5znyII1Oz4hRqROagabJTrVCEhDGI5csKpeEp9ziTOlrKxRMEmZWv9I5g4Yu/exec";

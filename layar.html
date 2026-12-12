@@ -4,10 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Layar Proyektor - Ujian Tajwid</title>
-	
-	
-	
-	<!-- Favicon (Ikon di Tab Browser) -->
+
+    <!-- Favicon (Ikon di Tab Browser) -->
     <link rel="icon" type="image/png" href="logo.png">
 
     <!-- Deskripsi & Gambar Preview Saat Dibagikan ke Grup -->
@@ -18,8 +16,7 @@
     <meta property="og:url" content="https://demo.madasa.ponpes.id/layar.html">
     <meta property="og:image" content="https://demo.madasa.ponpes.id/logo.png">
     <meta property="og:image:type" content="image/png">
-	
-	
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -100,15 +97,10 @@
             animation: turunRapi 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
     </style>
-	
-	
-	
-	
-	
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
 
-   <!-- TOMBOL AKTIFKAN / MUTE SUARA (ICON ONLY) -->
+    <!-- TOMBOL AKTIFKAN / MUTE SUARA (ICON ONLY) -->
     <button id="btnAudio" onclick="toggleAudio()" title="Aktifkan Suara" aria-label="Aktifkan Suara" class="fixed bottom-5 right-20 z-[100] w-11 h-11 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center justify-center text-lg transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
         <span id="iconAudio">🔇</span>
     </button>
@@ -196,7 +188,7 @@
 
             <!-- VIEW 2: KARTU SANTRI -->
             <div id="viewSantri" class="absolute inset-0 hidden flex flex-col items-center justify-center z-40 px-8">
-                <div id="judulViewSantri" class="stagger-santri text-emerald-800 font-extrabold tracking-[0.24em] uppercase mb-5 text-xl">Pemilihan Peserta Ujian</div>
+                <div id="judulViewSantri" class="stagger-santri text-emerald-800 font-extrabold tracking-[0.24em] uppercase mb-5 text-xl">Pemilihan Peserta</div>
                 <div id="kartuSantri" class="glass-panel p-8 rounded-3xl shadow-[0_20px_60px_-15px_rgba(6,95,70,0.14)] border-2 border-emerald-200/80 flex flex-col items-center w-full max-w-2xl transition-all duration-300">
                     
                     <!-- Wadah Foto -->
@@ -260,7 +252,7 @@
 
             <!-- VIEW 5: GALERI SEMUA SANTRI (AUTO-FIT TANPA SCROLL) -->
             <div id="viewSemuaSantri" class="absolute inset-0 hidden flex flex-col justify-between items-center px-12 py-9 z-30">
-                <div class="text-emerald-900 font-extrabold tracking-[0.24em] uppercase text-2xl shrink-0">Daftar Peserta Ujian</div>
+                <div class="text-emerald-900 font-extrabold tracking-[0.24em] uppercase text-2xl shrink-0">Daftar Peserta</div>
                 <div id="gridSemuaSantri" class="grid w-full max-w-[1180px] flex-1 content-center items-center justify-center my-3"></div>
                 <div class="flex items-center gap-8 text-sm font-semibold text-slate-500 shrink-0">
                     <div class="flex items-center gap-2">
@@ -277,9 +269,8 @@
         </div>
     </div>
 
+    <script src="config.js?v=1"></script>
     <script>
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwFh-Y5bRvrjoV0PbUfwiMhN0yOEyzdd7TVjp0HiANilgQF_Qat-cXJF0mmw1sQoQbv/exec";
-
         let localSantri = [];
         let localSoal = [];
         let lastCommandId = 0;
@@ -298,7 +289,7 @@
             if (audioCtx.state === 'suspended') audioCtx.resume();
         }
 
-       function toggleAudio() {
+        function toggleAudio() {
             initAudio();
             audioAktif = !audioAktif;
             const btn = document.getElementById('btnAudio');
@@ -309,7 +300,6 @@
         }
 
         const SoundFX = {
-            // Helper: suara nada berlapis dengan filter hangat & decay lembut
             playNote(freq, { type = 'sine', duration = 0.5, vol = 0.15, delay = 0, filterFreq = 2500 } = {}) {
                 if (!audioAktif) return;
                 initAudio();
@@ -338,7 +328,6 @@
                 osc.stop(now + duration + 0.05);
             },
 
-            // Helper: efek hembusan halus (whoosh) untuk transisi layar
             whoosh(duration = 0.35, vol = 0.08) {
                 if (!audioAktif) return;
                 initAudio();
@@ -369,7 +358,6 @@
                 noise.start(now);
             },
 
-            // 1. Klik mekanis renyah ala roda undian TV
             tick() {
                 if (!audioAktif) return;
                 initAudio();
@@ -389,7 +377,6 @@
                 osc.stop(now + 0.045);
             },
 
-            // 2. Fanfare megah berlapis (brass + lonceng emas) saat peserta terpilih
             fanfare() {
                 this.whoosh(0.25, 0.06);
                 const intro = [392.00, 523.25, 659.25, 783.99];
@@ -404,7 +391,6 @@
                 });
             },
 
-            // 3. Petikan harpa lembut & syahdu saat ayat / galeri muncul
             chime() {
                 this.whoosh(0.3, 0.05);
                 const harp = [587.33, 739.99, 880.00, 1174.66, 1318.51];
@@ -414,7 +400,6 @@
                 });
             },
 
-            // 4. Efek kilauan sukses saat kunci jawaban dibuka
             jawaban() {
                 const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
                 notes.forEach((f, i) => {
@@ -470,7 +455,6 @@
             document.getElementById('areaJawaban').classList.add('hidden');
         }
 
-        // 1. Muat Data Santri & Soal ke Layar (Senyap tanpa teks teknis di layar)
         async function fetchDataLayar() {
             try {
                 const res = await fetch(`${APPS_SCRIPT_URL}?action=getData&t=${Date.now()}`);
@@ -484,7 +468,6 @@
             }
         }
 
-        // 2. Cek Perintah dari Server setiap 2 Detik (untuk 2 Perangkat)
         async function cekPerintahServer() {
             try {
                 const res = await fetch(`${APPS_SCRIPT_URL}?action=getCommand&t=${Date.now()}`);
@@ -506,14 +489,12 @@
             }
         }
 
-        // 3. Terima Perintah Lokal (untuk 1 Perangkat)
         const channel = new BroadcastChannel('tajwid_channel'); 
         channel.onmessage = (event) => {
             isFirstPoll = false;
             prosesPerintah(event.data);
         };
 
-        // Helper animasi turun satu per satu dari atas
         function jalankanAnimasiTurunSantri() {
             const items = document.querySelectorAll('#viewSantri .stagger-santri');
             items.forEach((el, index) => {
@@ -525,7 +506,6 @@
             items.forEach((el) => el.classList.add('anim-turun'));
         }
 
-        // Helper tampil data santri final
         function tampilkanDataSantriFinal(finalS, nomorFinal) {
             const kartuSantri = document.getElementById('kartuSantri');
             const wadahFoto = document.getElementById('wadahFotoSantri');
@@ -560,7 +540,6 @@
             SoundFX.fanfare();
         }
 
-        // 4. Eksekutor Perintah Utama
         function prosesPerintah(data) {
             if (!data || (data.id && data.id <= lastCommandId)) return;
             if (data.id) lastCommandId = data.id;
@@ -577,7 +556,6 @@
             const kartuSantri = document.getElementById('kartuSantri');
             const judulSantriEl = document.getElementById('judulViewSantri');
 
-            // === RESET LAYAR ===
             if (data.type === 'RESET_LAYAR') {
                 clearInterval(intervalAcak);
                 sembunyikanSemuaView();
@@ -592,7 +570,6 @@
                 return;
             }
 
-            // === TAMPIL AYAT LANGSUNG DARI TAB AL-QUR'AN ===
             if (data.type === 'TAMPIL_AYAT_LANGSUNG') {
                 clearInterval(intervalAcak);
                 sembunyikanSemuaView();
@@ -619,7 +596,6 @@
                 return;
             }
 
-            // === SHOW SANTRI (GALERI SEMUA SANTRI - AUTO-FIT TANPA SCROLL) ===
             if (data.type === 'SHOW_SANTRI') {
                 if (localSantri.length === 0) return;
                 clearInterval(intervalAcak);
@@ -712,7 +688,6 @@
                 viewSemuaSantri.classList.remove('hidden');
                 SoundFX.chime();
             }
-            // === PAPAN URUTAN SOAL ===
             else if (data.type === 'TAMPIL_PAPAN_SOAL') {
                 if (localSoal.length === 0) return;
                 clearInterval(intervalAcak);
@@ -744,7 +719,6 @@
                 viewPapanSoal.classList.add('fade-in');
                 SoundFX.chime();
             }
-            // === BUKA MANUAL SANTRI ===
             else if (data.type === 'TAMPIL_SANTRI_MANUAL') {
                 if (localSantri.length === 0) return;
                 const finalS = localSantri[data.targetIdx];
@@ -753,11 +727,10 @@
                 clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
-                if (judulSantriEl) judulSantriEl.innerText = "Peserta Ujian";
+                if (judulSantriEl) judulSantriEl.innerText = "Peserta";
                 viewSantri.classList.remove('hidden');
                 tampilkanDataSantriFinal(finalS, data.nomorFinal);
             }
-            // === ACAK SANTRI (HANYA TAMPIL FOTO SAAT BERPUTAR) ===
             else if (data.type === 'ACAK_SANTRI') {
                 if (localSantri.length === 0) return;
                 const finalS = localSantri[data.targetIdx];
@@ -765,7 +738,7 @@
 
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
-                if (judulSantriEl) judulSantriEl.innerText = "Mengacak Peserta Ujian...";
+                if (judulSantriEl) judulSantriEl.innerText = "Mengacak Peserta...";
 
                 document.querySelectorAll('#viewSantri .stagger-santri').forEach(el => {
                     el.classList.remove('anim-turun');
@@ -799,7 +772,6 @@
                     tampilkanDataSantriFinal(finalS, data.nomorFinal);
                 }, durationMs);
             } 
-            // === BUKA MANUAL SOAL ===
             else if (data.type === 'TAMPIL_SOAL_MANUAL') {
                 if (localSoal.length === 0) return;
                 const soalFinal = localSoal[data.targetIdx];
@@ -834,7 +806,6 @@
                 document.getElementById('tampilJawaban').innerText = soalFinal.jawaban;
                 SoundFX.chime();
             }
-            // === ACAK SOAL ===
             else if (data.type === 'ACAK_SOAL') {
                 if (localSoal.length === 0) return;
                 const soalFinal = localSoal[data.targetIdx];
@@ -929,7 +900,6 @@
             }
         }
 
-        // Jalankan saat halaman dibuka
         document.addEventListener("DOMContentLoaded", async () => {
             const savedFontSize = localStorage.getItem('tajwid_ukuran_ayat_layar');
             if (savedFontSize) {

@@ -1,6 +1,3 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwFh-Y5bRvrjoV0PbUfwiMhN0yOEyzdd7TVjp0HiANilgQF_Qat-cXJF0mmw1sQoQbv/exec";
-
-
 const channel = new BroadcastChannel('tajwid_channel');
 let globalSantri = []; 
 let globalSoal = []; 
@@ -59,11 +56,22 @@ document.addEventListener("DOMContentLoaded", () => {
     if (window.location.hash === '#pengaturan') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
     }
-    loadSettings(); 
-    fetchData();
-    loadDaftarSurah();
+    loadSettings();
     document.getElementById('inputSpeed').addEventListener('input', saveSettings);
     document.getElementById('inputDuration').addEventListener('input', saveSettings);
+	
+	renderIconMata('inputLoginPassword');
+    renderIconMata('inputPassLama');
+
+    if (sessionStorage.getItem('tajwid_admin_auth') === 'true') {
+        const overlay = document.getElementById('loginOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        fetchData();
+        loadDaftarSurah();
+    } else {
+        const inputPass = document.getElementById('inputLoginPassword');
+        if (inputPass) inputPass.focus();
+    }
 });
 
 // === FITUR AL-QUR'AN DIGITAL (API equran.id) ===
@@ -805,4 +813,119 @@ function toggleLoading(show) {
     const loaderMobile = document.getElementById('loadingStatusMobile');
     if (loaderDesktop) loaderDesktop.classList.toggle('hidden', !show);
     if (loaderMobile) loaderMobile.classList.toggle('hidden', !show);
+}
+
+const ICON_EYE_OPEN = `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`;
+
+const ICON_EYE_CLOSED = `<svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" /></svg>`;
+
+function renderIconMata(inputId) {
+    const el = document.getElementById(inputId);
+    const btn = document.getElementById(`btnToggle_${inputId}`);
+    if (!el || !btn) return;
+    const isVisible = el.type === 'text';
+    btn.innerHTML = isVisible ? ICON_EYE_CLOSED : ICON_EYE_OPEN;
+    const label = isVisible ? 'Sembunyikan Password' : 'Lihat Password';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+}
+
+function toggleLihatPassword(inputId) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    el.type = el.type === 'password' ? 'text' : 'password';
+    renderIconMata(inputId);
+}
+
+async function prosesLogin(e) {
+    e.preventDefault();
+    const inputPass = document.getElementById('inputLoginPassword');
+    const btn = document.getElementById('btnLoginSubmit');
+    const password = inputPass.value.trim();
+    if (!password) return;
+
+    btn.disabled = true;
+    btn.innerText = 'Memeriksa...';
+
+    try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'verifyPassword', password })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+            sessionStorage.setItem('tajwid_admin_auth', 'true');
+            document.getElementById('loginOverlay').classList.add('hidden');
+            inputPass.value = '';
+            fetchData();
+            loadDaftarSurah();
+        } else {
+            Swal.fire({ icon: 'error', title: 'Akses Ditolak', text: result.error || 'Password salah!', ...swalConfig });
+            inputPass.select();
+        }
+    } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: 'Gagal terhubung ke server Apps Script.', ...swalConfig });
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Masuk Dashboard';
+    }
+}
+
+async function ubahPasswordAdmin() {
+    const oldPassword = document.getElementById('inputPassLama').value.trim();
+    const newPassword = document.getElementById('inputPassBaru').value.trim();
+    const confirmPassword = document.getElementById('inputPassKonfirmasi').value.trim();
+    const btn = document.getElementById('btnSimpanPassword');
+
+    if (!oldPassword || !newPassword || !confirmPassword) {
+        Swal.fire({ icon: 'warning', title: 'Belum Lengkap', text: 'Isi semua kolom password terlebih dahulu.', ...swalConfig });
+        return;
+    }
+    if (newPassword.length < 4) {
+        Swal.fire({ icon: 'warning', title: 'Terlalu Pendek', text: 'Password baru minimal 4 karakter.', ...swalConfig });
+        return;
+    }
+    if (newPassword !== confirmPassword) {
+        Swal.fire({ icon: 'error', title: 'Tidak Cocok', text: 'Konfirmasi password baru tidak sama.', ...swalConfig });
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+
+    try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'changePassword', oldPassword, newPassword })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+            document.getElementById('inputPassLama').value = '';
+            document.getElementById('inputPassBaru').value = '';
+            document.getElementById('inputPassKonfirmasi').value = '';
+            Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Password admin berhasil diperbarui!', timer: 1800, showConfirmButton: false, ...swalConfig });
+        } else {
+            Swal.fire({ icon: 'error', title: 'Gagal', text: result.error || 'Password lama tidak sesuai.', ...swalConfig });
+        }
+    } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Kesalahan Jaringan', text: 'Tidak dapat terhubung ke server.', ...swalConfig });
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Ganti Password';
+    }
+}
+
+function logoutAdmin() {
+    sessionStorage.removeItem('tajwid_admin_auth');
+    tutupModalPengaturan();
+    const overlay = document.getElementById('loginOverlay');
+    if (overlay) {
+        overlay.classList.remove('hidden');
+        const inputPass = document.getElementById('inputLoginPassword');
+        if (inputPass) { inputPass.value = ''; inputPass.focus(); }
+    }
 }
