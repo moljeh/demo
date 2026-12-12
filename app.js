@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxJ69gCFiuE1NwKUdrdD4gtRHgrEi4AAwodNpOmzogOyU95NgG-m3il2kFP2HDOytz5/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwFh-Y5bRvrjoV0PbUfwiMhN0yOEyzdd7TVjp0HiANilgQF_Qat-cXJF0mmw1sQoQbv/exec";
 
 const channel = new BroadcastChannel('tajwid_channel');
 let globalSantri = []; 
@@ -373,6 +373,9 @@ function renderTables() {
     globalSantri.forEach((s, i) => { 
         let img = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama); 
         tbSantri.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
+            <td class="p-3 text-center">
+                <input type="checkbox" value="${i}" onchange="updateBulkDeleteUI('Santri')" class="check-santri w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+            </td>
             <td class="p-3 flex items-center gap-3"><img src="${img}" class="w-8 h-8 rounded-full border border-slate-500 shrink-0">${s.nama}</td>
             <td class="p-3">${s.kelas}</td>
             <td class="p-3">${s.alamat || '-'}</td>
@@ -387,6 +390,9 @@ function renderTables() {
     globalSoal.forEach((s, i) => { 
         const badgeSumber = s.sumber ? `<div class="text-[11px] text-emerald-400 font-sans mt-1">${s.sumber}</div>` : '';
         tbSoal.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
+            <td class="p-3 text-center">
+                <input type="checkbox" value="${i}" onchange="updateBulkDeleteUI('Soal')" class="check-soal w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+            </td>
             <td class="p-3 text-right">
                 <div class="font-arab text-xl" dir="rtl">${s.teks}</div>
                 ${badgeSumber}
@@ -399,6 +405,64 @@ function renderTables() {
             </td>
         </tr>`; 
     });
+
+    updateBulkDeleteUI('Santri');
+    updateBulkDeleteUI('Soal');
+}
+
+function togglePilihSemua(tipe, isChecked) {
+    const className = tipe === 'Soal' ? '.check-soal' : '.check-santri';
+    document.querySelectorAll(className).forEach(cb => { cb.checked = isChecked; });
+    updateBulkDeleteUI(tipe);
+}
+
+function updateBulkDeleteUI(tipe) {
+    const className = tipe === 'Soal' ? '.check-soal' : '.check-santri';
+    const allChecks = document.querySelectorAll(className);
+    const checkedItems = document.querySelectorAll(`${className}:checked`);
+
+    const btn = document.getElementById(`btnHapusBulk${tipe}`);
+    const countEl = document.getElementById(`countBulk${tipe}`);
+    const checkAll = document.getElementById(`checkAll${tipe}`);
+
+    if (countEl) countEl.innerText = checkedItems.length;
+    if (btn) btn.classList.toggle('hidden', checkedItems.length === 0);
+    if (checkAll) {
+        checkAll.checked = allChecks.length > 0 && checkedItems.length === allChecks.length;
+    }
+}
+
+async function hapusTerpilih(tipe) {
+    const className = tipe === 'Soal' ? '.check-soal' : '.check-santri';
+    const checkedItems = Array.from(document.querySelectorAll(`${className}:checked`));
+    if (checkedItems.length === 0) return;
+
+    const ids = checkedItems.map(cb => parseInt(cb.value));
+    const result = await Swal.fire({
+        title: `Hapus ${ids.length} Data ${tipe}?`,
+        text: `Semua data ${tipe} yang dicentang akan dihapus permanen dari database.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        confirmButtonText: `Ya, Hapus (${ids.length})`,
+        cancelButtonText: 'Batal',
+        ...swalConfig
+    });
+
+    if (result.isConfirmed) {
+        toggleLoading(true);
+        await postData({ action: `deleteBulk${tipe}`, ids: ids }, false);
+        await fetchData();
+        kirimPerintah({ type: 'RELOAD_DATA' });
+        Swal.fire({
+            title: 'Terhapus!',
+            text: `${ids.length} data ${tipe} berhasil dihapus.`,
+            icon: 'success',
+            timer: 1500,
+            showConfirmButton: false,
+            ...swalConfig
+        });
+    }
 }
 
 function editSoal(index) { 

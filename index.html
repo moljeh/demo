@@ -243,10 +243,25 @@
                 </div>
             </form>
             <div class="mt-10">
-                <h3 class="text-base sm:text-lg font-bold text-emerald-400 mb-3 border-b border-slate-700 pb-2">Daftar Soal Tersedia</h3>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-700 pb-2">
+                    <h3 class="text-base sm:text-lg font-bold text-emerald-400">Daftar Soal Tersedia</h3>
+                    <button type="button" id="btnHapusBulkSoal" onclick="hapusTerpilih('Soal')" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition shadow-md active:scale-95">
+                        Hapus Terpilih (<span id="countBulkSoal">0</span>)
+                    </button>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-slate-300 text-xs sm:text-sm">
-                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3 rounded-tl-lg">Teks Arab & Sumber</th><th class="p-3">Pertanyaan</th><th class="p-3">Jawaban</th><th class="p-3 rounded-tr-lg">Aksi</th></tr></thead>
+                        <thead class="bg-slate-900 text-slate-400">
+                            <tr>
+                                <th class="p-3 rounded-tl-lg w-10 text-center">
+                                    <input type="checkbox" id="checkAllSoal" onchange="togglePilihSemua('Soal', this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                                </th>
+                                <th class="p-3">Teks Arab & Sumber</th>
+                                <th class="p-3">Pertanyaan</th>
+                                <th class="p-3">Jawaban</th>
+                                <th class="p-3 rounded-tr-lg">Aksi</th>
+                            </tr>
+                        </thead>
                         <tbody id="tabelSoalBody"></tbody>
                     </table>
                 </div>
@@ -280,10 +295,25 @@
                 </div>
             </form>
             <div class="mt-10">
-                <h3 class="text-base sm:text-lg font-bold text-emerald-400 mb-3 border-b border-slate-700 pb-2">Daftar Santri Terdaftar</h3>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-700 pb-2">
+                    <h3 class="text-base sm:text-lg font-bold text-emerald-400">Daftar Santri Terdaftar</h3>
+                    <button type="button" id="btnHapusBulkSantri" onclick="hapusTerpilih('Santri')" class="hidden bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-lg transition shadow-md active:scale-95">
+                        Hapus Terpilih (<span id="countBulkSantri">0</span>)
+                    </button>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-slate-300 text-xs sm:text-sm">
-                        <thead class="bg-slate-900 text-slate-400"><tr><th class="p-3 rounded-tl-lg">Santri</th><th class="p-3">Kelas</th><th class="p-3">Asal</th><th class="p-3 rounded-tr-lg">Aksi</th></tr></thead>
+                        <thead class="bg-slate-900 text-slate-400">
+                            <tr>
+                                <th class="p-3 rounded-tl-lg w-10 text-center">
+                                    <input type="checkbox" id="checkAllSantri" onchange="togglePilihSemua('Santri', this.checked)" class="w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                                </th>
+                                <th class="p-3">Santri</th>
+                                <th class="p-3">Kelas</th>
+                                <th class="p-3">Asal</th>
+                                <th class="p-3 rounded-tr-lg">Aksi</th>
+                            </tr>
+                        </thead>
                         <tbody id="tabelSantriBody"></tbody>
                     </table>
                 </div>
@@ -345,6 +375,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="app.js?v=7"></script>
+    <script src="app.js?v=8"></script>
 </body>
 </html>
