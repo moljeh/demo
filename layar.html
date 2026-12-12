@@ -4,6 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Layar Proyektor - Ujian Tajwid</title>
+	
+	
+	
+	<!-- Favicon (Ikon di Tab Browser) -->
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <!-- Deskripsi & Gambar Preview Saat Dibagikan ke Grup -->
+    <meta name="description" content="Layar Proyektor Demonstrasi & Ujian Tajwid Al-Qur'an AT TANZIL dengan font Mushaf Standar Indonesia (LPMQ).">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Layar Proyektor - Demonstrasi & Ujian Tajwid AT TANZIL">
+    <meta property="og:description" content="Tampilan layar proyektor interaktif untuk demonstrasi dan ujian tajwid Al-Qur'an secara live.">
+    <meta property="og:url" content="https://demo.madasa.ponpes.id/layar.html">
+    <meta property="og:image" content="https://demo.madasa.ponpes.id/logo.png">
+    <meta property="og:image:type" content="image/png">
+	
+	
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -84,13 +100,17 @@
             animation: turunRapi 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
     </style>
+	
+	
+	
+	
+	
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
 
-    <!-- TOMBOL AKTIFKAN / MUTE SUARA -->
-    <button id="btnAudio" onclick="toggleAudio()" title="Suara Efek" aria-label="Suara Efek" class="fixed bottom-5 right-20 z-[100] h-11 px-4 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center gap-2 text-xs font-bold tracking-wider uppercase transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
+   <!-- TOMBOL AKTIFKAN / MUTE SUARA (ICON ONLY) -->
+    <button id="btnAudio" onclick="toggleAudio()" title="Aktifkan Suara" aria-label="Aktifkan Suara" class="fixed bottom-5 right-20 z-[100] w-11 h-11 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center justify-center text-lg transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
         <span id="iconAudio">🔇</span>
-        <span id="labelAudio">Aktifkan Suara</span>
     </button>
 
     <!-- TOMBOL FULLSCREEN (ICON ONLY) -->
@@ -278,11 +298,13 @@
             if (audioCtx.state === 'suspended') audioCtx.resume();
         }
 
-        function toggleAudio() {
+       function toggleAudio() {
             initAudio();
             audioAktif = !audioAktif;
+            const btn = document.getElementById('btnAudio');
             document.getElementById('iconAudio').innerText = audioAktif ? '🔊' : '🔇';
-            document.getElementById('labelAudio').innerText = audioAktif ? 'Suara Aktif' : 'Suara Mati';
+            btn.title = audioAktif ? 'Matikan Suara' : 'Aktifkan Suara';
+            btn.setAttribute('aria-label', btn.title);
             if (audioAktif) SoundFX.chime();
         }
 
