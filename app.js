@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwS5Y562aiF0FWF6JKqyrZMfpWlgCnEW6QlnJ1Y4AzElbwReHtqXDxNzIhhT1huvZfU/exec";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxJ69gCFiuE1NwKUdrdD4gtRHgrEi4AAwodNpOmzogOyU95NgG-m3il2kFP2HDOytz5/exec";
 
 const channel = new BroadcastChannel('tajwid_channel');
 let globalSantri = []; 
@@ -6,7 +6,14 @@ let globalSoal = [];
 let soalAktif = null;
 let santriSudahTampil = []; 
 let soalSudahTampil = [];
-let ukuranAyat = 72; // Default ukuran teks ayat (px)
+let ukuranAyat = 72;
+
+// State Al-Qur'an Digital
+let daftarSurahQuran = [];
+let cacheSurahQuran = {};
+let surahAktifQuran = null;
+let teksAyatTerpilih = "";
+let sumberAyatTerpilih = "";
 
 const swalConfig = { background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#059669', cancelButtonColor: '#64748b' };
 function getAvatarUrl(name) { return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=fff&size=128&bold=true`; }
@@ -21,7 +28,7 @@ function kirimPerintah(commandObj) {
     }).catch(err => console.error("Gagal kirim perintah ke server:", err));
 }
 
-// === KONTROL MODAL PENGATURAN + TOMBOL BACK HP (HISTORY API) ===
+// === KONTROL MODAL PENGATURAN + TOMBOL BACK HP ===
 function bukaModalPengaturan() {
     const modal = document.getElementById('modalPengaturan');
     if (!modal || !modal.classList.contains('hidden')) return;
@@ -52,10 +59,140 @@ document.addEventListener("DOMContentLoaded", () => {
         history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     loadSettings(); 
-    fetchData(); 
+    fetchData();
+    loadDaftarSurah();
     document.getElementById('inputSpeed').addEventListener('input', saveSettings);
     document.getElementById('inputDuration').addEventListener('input', saveSettings);
 });
+
+// === FITUR AL-QUR'AN DIGITAL (API equran.id) ===
+async function loadDaftarSurah() {
+    const selSurah = document.getElementById('selectSurahQuran');
+    const statusEl = document.getElementById('statusQuran');
+    if (!selSurah) return;
+
+    try {
+        const res = await fetch('https://equran.id/api/v2/surat');
+        const json = await res.json();
+        if (json.code === 200 && json.data) {
+            daftarSurahQuran = json.data;
+            selSurah.innerHTML = '<option value="">-- Pilih Surah (1 - 114) --</option>';
+            daftarSurahQuran.forEach(s => {
+                selSurah.innerHTML += `<option value="${s.nomor}">${s.nomor}. ${s.namaLatin} (${s.nama}) - ${s.jumlahAyat} ayat</option>`;
+            });
+            if (statusEl) statusEl.innerText = "";
+        }
+    } catch (err) {
+        selSurah.innerHTML = '<option value="">Gagal memuat daftar surah</option>';
+        if (statusEl) statusEl.innerText = "Periksa koneksi internet";
+    }
+}
+
+async function pilihSurahAlquran() {
+    const nomor = document.getElementById('selectSurahQuran').value;
+    const selMulai = document.getElementById('selectAyatMulai');
+    const selSampai = document.getElementById('selectAyatSampai');
+    const statusEl = document.getElementById('statusQuran');
+
+    if (!nomor) {
+        selMulai.innerHTML = '<option value="">-</option>';
+        selSampai.innerHTML = '<option value="">-</option>';
+        selMulai.disabled = true;
+        selSampai.disabled = true;
+        document.getElementById('previewAyatArab').innerText = "Silakan pilih surah dan ayat di atas...";
+        document.getElementById('previewSumberQuran').innerText = "-";
+        document.getElementById('btnTampilAyatLangsung').disabled = true;
+        document.getElementById('btnSalinKeSoal').disabled = true;
+        return;
+    }
+
+    if (statusEl) statusEl.innerText = "Memuat ayat...";
+    try {
+        if (!cacheSurahQuran[nomor]) {
+            const res = await fetch(`https://equran.id/api/v2/surat/${nomor}`);
+            const json = await res.json();
+            if (json.code === 200 && json.data) {
+                cacheSurahQuran[nomor] = json.data;
+            }
+        }
+        surahAktifQuran = cacheSurahQuran[nomor];
+        if (!surahAktifQuran) return;
+
+        selMulai.innerHTML = '';
+        selSampai.innerHTML = '';
+        for (let i = 1; i <= surahAktifQuran.jumlahAyat; i++) {
+            selMulai.innerHTML += `<option value="${i}">Ayat ${i}</option>`;
+            selSampai.innerHTML += `<option value="${i}">Ayat ${i}</option>`;
+        }
+        selMulai.disabled = false;
+        selSampai.disabled = false;
+        selMulai.value = "1";
+        selSampai.value = "1";
+
+        if (statusEl) statusEl.innerText = "";
+        updatePreviewAyat();
+    } catch (err) {
+        if (statusEl) statusEl.innerText = "Gagal memuat ayat";
+    }
+}
+
+function sinkronAyatSampai() {
+    const mulai = parseInt(document.getElementById('selectAyatMulai').value) || 1;
+    const selSampai = document.getElementById('selectAyatSampai');
+    const sampai = parseInt(selSampai.value) || 1;
+    if (sampai < mulai) {
+        selSampai.value = String(mulai);
+    }
+    updatePreviewAyat();
+}
+
+function updatePreviewAyat() {
+    if (!surahAktifQuran || !surahAktifQuran.ayat) return;
+    const mulai = parseInt(document.getElementById('selectAyatMulai').value) || 1;
+    let sampai = parseInt(document.getElementById('selectAyatSampai').value) || mulai;
+    if (sampai < mulai) {
+        sampai = mulai;
+        document.getElementById('selectAyatSampai').value = String(mulai);
+    }
+
+    const ayatDipilih = surahAktifQuran.ayat.filter(a => a.nomorAyat >= mulai && a.nomorAyat <= sampai);
+    teksAyatTerpilih = ayatDipilih.map(a => a.teksArab).join(' ۝ ');
+    sumberAyatTerpilih = (mulai === sampai)
+        ? `QS. ${surahAktifQuran.namaLatin}: ${mulai}`
+        : `QS. ${surahAktifQuran.namaLatin}: ${mulai} - ${sampai}`;
+
+    document.getElementById('previewAyatArab').innerText = teksAyatTerpilih;
+    document.getElementById('previewSumberQuran').innerText = sumberAyatTerpilih;
+    document.getElementById('btnTampilAyatLangsung').disabled = false;
+    document.getElementById('btnSalinKeSoal').disabled = false;
+}
+
+function tampilAyatKeLayar() {
+    if (!teksAyatTerpilih) return;
+    kirimPerintah({
+        type: 'TAMPIL_AYAT_LANGSUNG',
+        teks: teksAyatTerpilih,
+        sumber: sumberAyatTerpilih
+    });
+    Swal.fire({
+        icon: 'success',
+        title: 'Ditampilkan ke Layar',
+        text: sumberAyatTerpilih,
+        timer: 1300,
+        showConfirmButton: false,
+        ...swalConfig
+    });
+}
+
+function salinKeFormSoal() {
+    if (!teksAyatTerpilih) return;
+    batalEditSoal();
+    document.getElementById('inputTeks').value = teksAyatTerpilih;
+    document.getElementById('inputSumber').value = sumberAyatTerpilih;
+    switchTab('tab-input-soal');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('inputPertanyaan').focus();
+}
 
 function saveSettings() {
     localStorage.setItem('tajwid_speed', document.getElementById('inputSpeed').value);
@@ -128,9 +265,9 @@ function resetUkuranLayar() {
     kirimPerintah({ type: 'RESET_UKURAN' }); 
 }
 
-// === KONTROL UKURAN AYAT DI LAYAR ===
+// === KONTROL UKURAN AYAT DI LAYAR (TANPA BATAS) ===
 function ubahUkuranAyat(delta) {
-    ukuranAyat = Math.max(32, Math.min(140, ukuranAyat + delta));
+    ukuranAyat = Math.max(1, ukuranAyat + delta);
     const lbl = document.getElementById('labelUkuranAyat');
     if (lbl) lbl.innerText = `${ukuranAyat}px`;
     localStorage.setItem('tajwid_ukuran_ayat', ukuranAyat);
@@ -251,11 +388,11 @@ function renderTables() {
         const badgeSumber = s.sumber ? `<div class="text-[11px] text-emerald-400 font-sans mt-1">${s.sumber}</div>` : '';
         tbSoal.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
             <td class="p-3 text-right">
-                <div class="font-serif text-lg" dir="rtl">${s.teks}</div>
+                <div class="font-arab text-xl" dir="rtl">${s.teks}</div>
                 ${badgeSumber}
             </td>
             <td class="p-3">${s.pertanyaan || '-'}</td>
-            <td class="p-3 font-bold text-emerald-400">${s.jawaban}</td>
+            <td class="p-3 font-bold text-emerald-400">${s.jawaban || '-'}</td>
             <td class="p-3 whitespace-nowrap">
                 <button onclick="editSoal(${i})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
                 <button onclick="hapusData('Soal', ${i})" class="text-red-400 hover:text-red-300">Hapus</button>
@@ -364,7 +501,6 @@ function getSettings() {
     }; 
 }
 
-// === HELPER BUKA/KUNCI PANEL SOAL & TOMBOL JAWABAN ===
 function aktifkanPanelSoal() {
     document.getElementById('panelSoal').classList.remove('opacity-50'); 
     document.getElementById('pilihSoal').disabled = false; 
@@ -388,6 +524,16 @@ function aktifkanPanelSoal() {
 
 function aktifkanTombolJawaban() {
     const btnJawaban = document.getElementById('btnJawaban'); 
+    const adaJawaban = soalAktif && soalAktif.jawaban && soalAktif.jawaban.trim() !== '';
+
+    if (!adaJawaban) {
+        btnJawaban.disabled = true;
+        btnJawaban.innerText = "Tidak Ada Kunci Jawaban";
+        btnJawaban.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
+        btnJawaban.classList.remove('bg-amber-500', 'hover:bg-amber-400', 'text-slate-900', 'shadow-[0_0_20px_rgba(245,158,11,0.4)]');
+        return;
+    }
+
     btnJawaban.disabled = false; 
     btnJawaban.innerText = "Buka Kunci Jawaban"; 
     btnJawaban.classList.remove('bg-slate-700', 'text-slate-500', 'cursor-not-allowed'); 
@@ -416,7 +562,6 @@ function resetRiwayatSoal() {
     });
 }
 
-// === RESET LAYAR PROYEKTOR ===
 function resetLayarProyektor() {
     kirimPerintah({ type: 'RESET_LAYAR' });
     Swal.fire({
@@ -429,20 +574,17 @@ function resetLayarProyektor() {
     });
 }
 
-// === SHOW SANTRI (TAMPILKAN SEMUA SANTRI & FOTO KE LAYAR) ===
 function showSantri() {
     if (globalSantri.length === 0) {
         Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig });
         return;
     }
-
     kirimPerintah({
         type: 'SHOW_SANTRI',
         sudahTampil: santriSudahTampil
     });
 }
 
-// === TAMPILKAN PAPAN URUTAN SOAL KE LAYAR ===
 function tampilkanPapanSoal() {
     if (globalSoal.length === 0) {
         Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig });
@@ -454,7 +596,6 @@ function tampilkanPapanSoal() {
     });
 }
 
-// === TAHAP 1A: ACAK SANTRI ===
 function mulaiAcakSantri() {
     if (globalSantri.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); return; }
     
@@ -494,7 +635,6 @@ function mulaiAcakSantri() {
     }, duration);
 }
 
-// === TAHAP 1B: BUKA MANUAL SANTRI ===
 function tampilSantriManual() {
     if (globalSantri.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); return; }
 
@@ -515,7 +655,6 @@ function tampilSantriManual() {
     }
 }
 
-// === TAHAP 2A: ACAK SOAL ===
 function mulaiAcakSoal() {
     if (globalSoal.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig }); return; }
     
@@ -555,7 +694,6 @@ function mulaiAcakSoal() {
     }, duration);
 }
 
-// === TAHAP 2B: BUKA MANUAL SOAL ===
 function tampilSoalManual() {
     if (globalSoal.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig }); return; }
 
@@ -578,7 +716,7 @@ function tampilSoalManual() {
 }
 
 function bukaJawaban() {
-    if (!soalAktif) return; 
+    if (!soalAktif || !soalAktif.jawaban || soalAktif.jawaban.trim() === '') return; 
     kirimPerintah({ type: 'BUKA_JAWABAN' });
     const btnJawaban = document.getElementById('btnJawaban'); 
     btnJawaban.disabled = true; btnJawaban.innerText = "Jawaban Terbuka"; 

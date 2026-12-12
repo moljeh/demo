@@ -5,8 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - Alat Demonstrasi Tajwid</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     <style>
+        @font-face {
+            font-family: 'LPMQ Isep Misbah';
+            src: url('LPMQ.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
         .hidden-tab { display: none !important; }
+        .font-arab {
+            font-family: 'LPMQ Isep Misbah', 'Amiri', serif;
+            font-weight: normal !important;
+            line-height: 2.3 !important;
+        }
         @keyframes modalPop {
             0% { opacity: 0; transform: scale(0.92) translateY(12px); }
             100% { opacity: 1; transform: scale(1) translateY(0); }
@@ -38,11 +51,12 @@
                 </div>
             </div>
 
-            <!-- Navigasi Tab (Full Width 3 Kolom di HP, Inline di Desktop) -->
-            <nav class="grid grid-cols-3 sm:flex gap-1 bg-slate-900 p-1 rounded-lg border border-slate-700 w-full sm:w-auto">
-                <button onclick="switchTab('tab-kontrol')" class="tab-btn px-2 sm:px-4 py-2 bg-emerald-600 text-white font-semibold rounded-md text-xs sm:text-sm transition text-center">Kontrol Layar</button>
-                <button onclick="switchTab('tab-input-soal')" class="tab-btn px-2 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-xs sm:text-sm transition text-center">Data Soal</button>
-                <button onclick="switchTab('tab-input-santri')" class="tab-btn px-2 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-xs sm:text-sm transition text-center">Data Santri</button>
+            <!-- Navigasi Tab (4 Menu) -->
+            <nav class="grid grid-cols-4 sm:flex gap-1 bg-slate-900 p-1 rounded-lg border border-slate-700 w-full sm:w-auto">
+                <button onclick="switchTab('tab-kontrol')" class="tab-btn px-1.5 sm:px-4 py-2 bg-emerald-600 text-white font-semibold rounded-md text-[11px] sm:text-sm transition text-center">Kontrol</button>
+                <button onclick="switchTab('tab-alquran')" class="tab-btn px-1.5 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-[11px] sm:text-sm transition text-center">Al-Qur'an</button>
+                <button onclick="switchTab('tab-input-soal')" class="tab-btn px-1.5 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-[11px] sm:text-sm transition text-center">Data Soal</button>
+                <button onclick="switchTab('tab-input-santri')" class="tab-btn px-1.5 sm:px-4 py-2 text-slate-400 hover:text-white rounded-md text-[11px] sm:text-sm transition text-center">Santri</button>
             </nav>
 
             <!-- Status Loading + Tombol Gerigi (Desktop) -->
@@ -62,9 +76,8 @@
     </header>
 
     <main class="max-w-5xl mx-auto mt-4 sm:mt-6 px-3 sm:px-4 pb-12">
-        <!-- TAB KONTROL LAYAR -->
+        <!-- TAB 1: KONTROL LAYAR -->
         <section id="tab-kontrol" class="tab-content">
-            <!-- Banner Sistem Proyektor -->
             <div class="bg-slate-800 p-4 sm:p-6 rounded-xl shadow-xl border border-slate-700 mb-4 sm:mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
                 <div>
                     <h2 class="text-lg sm:text-2xl font-bold text-white mb-1">Sistem Proyektor</h2>
@@ -123,9 +136,9 @@
                         <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2 mb-3.5">
                             <span class="text-xs text-slate-400 font-semibold">Ukuran Ayat:</span>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="ubahUkuranAyat(-8)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
+                                <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
                                 <span id="labelUkuranAyat" class="text-xs font-mono text-emerald-400 w-11 text-center">72px</span>
-                                <button type="button" onclick="ubahUkuranAyat(8)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
+                                <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
                                 <button type="button" onclick="resetUkuranAyat()" title="Reset Ukuran Ayat" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded text-[11px] border border-slate-600 transition">Reset</button>
                             </div>
                         </div>
@@ -147,22 +160,82 @@
             </div>
         </section>
 
-<!-- TAB KELOLA SOAL -->
+        <!-- TAB 2: AL-QUR'AN DIGITAL -->
+        <section id="tab-alquran" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 border-b border-slate-700 pb-3">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-emerald-400">Al-Qur'an Digital (114 Surah)</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Pilih surah dan ayat untuk ditampilkan langsung ke layar proyektor atau dimasukkan ke Data Soal.</p>
+                </div>
+                <span id="statusQuran" class="text-xs text-amber-400 font-semibold"></span>
+            </div>
+
+            <!-- Pilihan Surah & Rentang Ayat -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 mb-5">
+                <div class="sm:col-span-6">
+                    <label class="block text-xs text-slate-400 mb-1">Pilih Surah</label>
+                    <select id="selectSurahQuran" onchange="pilihSurahAlquran()" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500">
+                        <option value="">Memuat daftar 114 surah...</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:col-span-6">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Dari Ayat</label>
+                        <select id="selectAyatMulai" onchange="sinkronAyatSampai()" disabled class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Sampai Ayat</label>
+                        <select id="selectAyatSampai" onchange="updatePreviewAyat()" disabled class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm outline-none focus:border-emerald-500 disabled:opacity-50">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Ayat -->
+            <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-5 sm:p-7 mb-5 min-h-[150px] flex flex-col justify-center">
+                <p id="previewAyatArab" class="font-arab text-2xl sm:text-4xl text-white text-right" dir="rtl">
+                    Silakan pilih surah dan ayat di atas...
+                </p>
+                <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                    <span id="previewSumberQuran" class="text-xs sm:text-sm font-bold text-emerald-400">-</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400 mr-1">Ukuran di Layar:</span>
+                        <button type="button" onclick="ubahUkuranAyat(-4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A-</button>
+                        <button type="button" onclick="ubahUkuranAyat(4)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded text-xs transition active:scale-95">A+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Al-Qur'an -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="btnTampilAyatLangsung" onclick="tampilAyatKeLayar()" disabled class="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 px-5 rounded-lg transition shadow-lg text-sm sm:text-base active:scale-95">
+                    Tampilkan Langsung ke Layar
+                </button>
+                <button type="button" id="btnSalinKeSoal" onclick="salinKeFormSoal()" disabled class="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-500 text-white font-bold py-3.5 px-5 rounded-lg transition shadow-lg text-sm sm:text-base active:scale-95">
+                    Masukkan ke Form Data Soal
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 3: KELOLA SOAL -->
         <section id="tab-input-soal" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
             <h2 id="judulFormSoal" class="text-lg sm:text-xl font-bold text-white mb-5 border-b border-slate-700 pb-3">Tambah Soal Baru</h2>
             <form id="formSoal" onsubmit="submitSoal(event)">
                 <input type="hidden" id="editSoalId" value="">
                 <div class="mb-3.5">
-                    <input type="text" id="inputTeks" placeholder="Teks Arab (Potongan Ayat)" required dir="rtl" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-xl sm:text-2xl font-serif">
+                    <input type="text" id="inputTeks" placeholder="Teks Arab (Potongan Ayat)" required dir="rtl" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-xl sm:text-2xl font-arab">
                 </div>
                 <div class="mb-3.5">
                     <input type="text" id="inputSumber" placeholder="Sumber Ayat (Contoh: QS. Al-Baqarah: 144 - 146)" class="w-full bg-slate-900 border border-slate-600 text-emerald-300 rounded-lg p-3 text-sm sm:text-base">
                 </div>
                 <div class="mb-3.5">
-                    <input type="text" id="inputPertanyaan" placeholder="Pertanyaan (Hukum bacaan pada lafadz...)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
+                    <input type="text" id="inputPertanyaan" placeholder="Pertanyaan (Opsional - Hukum bacaan pada lafadz...)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
                 </div>
                 <div class="mb-5">
-                    <input type="text" id="inputJawaban" placeholder="Kunci Jawaban" required class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
+                    <input type="text" id="inputJawaban" placeholder="Kunci Jawaban (Opsional)" class="w-full bg-slate-900 border border-slate-600 text-white rounded-lg p-3 text-sm sm:text-base">
                 </div>
                 <div class="flex gap-3">
                     <button type="submit" id="btnSubmitSoal" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 sm:px-6 rounded-lg flex-grow transition text-sm sm:text-base">Simpan Soal ke Database</button>
@@ -180,7 +253,7 @@
             </div>
         </section>
 
-        <!-- TAB KELOLA SANTRI -->
+        <!-- TAB 4: KELOLA SANTRI -->
         <section id="tab-input-santri" class="tab-content hidden-tab bg-slate-800 p-4 sm:p-8 rounded-xl border border-slate-700">
             <h2 id="judulFormSantri" class="text-lg sm:text-xl font-bold text-emerald-400 mb-5 border-b border-slate-700 pb-3">Registrasi Biodata Santri Lengkap</h2>
             <form id="formSantri" onsubmit="submitSantri(event)">
@@ -221,7 +294,6 @@
     <!-- POPUP MODAL PENGATURAN -->
     <div id="modalPengaturan" onclick="if(event.target === this) tutupModalPengaturan()" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="anim-modal bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <!-- Header Modal -->
             <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700 bg-slate-900/50">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -234,10 +306,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
-
-            <!-- Isi Modal -->
             <div class="p-5 space-y-6 max-h-[75vh] overflow-y-auto">
-                <!-- Pengaturan Efek Undian -->
                 <div>
                     <h4 class="text-amber-400 font-bold text-sm mb-3 border-b border-slate-700 pb-1.5">Pengaturan Efek Undian</h4>
                     <div class="grid grid-cols-2 gap-3.5">
@@ -253,8 +322,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Ukuran Layar Proyektor -->
                 <div>
                     <h4 class="text-slate-200 font-bold text-sm mb-3 border-b border-slate-700 pb-1.5">Ukuran Layar Proyektor</h4>
                     <div class="flex flex-col gap-3">
@@ -269,8 +336,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Footer Modal -->
             <div class="px-5 py-3.5 border-t border-slate-700 bg-slate-900/50 flex justify-end">
                 <button type="button" onclick="tutupModalPengaturan()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-lg transition text-sm">
                     Selesai
@@ -279,7 +344,7 @@
         </div>
     </div>
 
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="app.js?v=5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="app.js?v=7"></script>
 </body>
 </html>
