@@ -87,6 +87,12 @@
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
 
+    <!-- TOMBOL AKTIFKAN / MUTE SUARA -->
+    <button id="btnAudio" onclick="toggleAudio()" title="Suara Efek" aria-label="Suara Efek" class="fixed bottom-5 right-20 z-[100] h-11 px-4 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center gap-2 text-xs font-bold tracking-wider uppercase transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
+        <span id="iconAudio">🔇</span>
+        <span id="labelAudio">Aktifkan Suara</span>
+    </button>
+
     <!-- TOMBOL FULLSCREEN (ICON ONLY) -->
     <button id="btnFullscreen" onclick="toggleFullscreen()" title="Layar Penuh" aria-label="Layar Penuh" class="fixed bottom-5 right-5 z-[100] w-11 h-11 bg-emerald-950/90 hover:bg-emerald-800 text-amber-400 rounded-full shadow-2xl border border-amber-500/40 flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -260,6 +266,62 @@
         let isFirstPoll = true;
         let intervalAcak;
 
+        // === MESIN EFEK SUARA ALA TV (WEB AUDIO API - TANPA MP3) ===
+        let audioCtx = null;
+        let audioAktif = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleAudio() {
+            initAudio();
+            audioAktif = !audioAktif;
+            document.getElementById('iconAudio').innerText = audioAktif ? '🔊' : '🔇';
+            document.getElementById('labelAudio').innerText = audioAktif ? 'Suara Aktif' : 'Suara Mati';
+            if (audioAktif) SoundFX.chime();
+        }
+
+        const SoundFX = {
+            playTone(freq, type, duration, vol = 0.15, delay = 0) {
+                if (!audioAktif) return;
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            },
+            // 1. Bunyi tik-tik saat undian berputar
+            tick() {
+                this.playTone(900, 'triangle', 0.05, 0.12);
+            },
+            // 2. Fanfare meriah saat peserta terpilih
+            fanfare() {
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((n, i) => this.playTone(n, 'triangle', 0.35, 0.18, i * 0.09));
+            },
+            // 3. Chime elegan saat ayat / soal / galeri muncul
+            chime() {
+                this.playTone(587.33, 'sine', 0.4, 0.14, 0);     // D5
+                this.playTone(880.00, 'sine', 0.6, 0.14, 0.12);  // A5
+            },
+            // 4. Nada sukses saat kunci jawaban dibuka
+            jawaban() {
+                this.playTone(659.25, 'sine', 0.25, 0.15, 0);    // E5
+                this.playTone(987.77, 'sine', 0.5, 0.16, 0.1);   // B5
+            }
+        };
+
         // === AUTO-SCALE RESPONSIVE MENGIKUTI UKURAN #layarUtama ===
         function sesuaikanSkalaLayar() {
             const wadah = document.getElementById('layarUtama');
@@ -281,9 +343,15 @@
             else document.exitFullscreen();
         }
         document.addEventListener('fullscreenchange', () => {
-            const btn = document.getElementById('btnFullscreen');
-            if (document.fullscreenElement) btn.classList.add('hidden');
-            else btn.classList.remove('hidden');
+            const btnFs = document.getElementById('btnFullscreen');
+            const btnAudio = document.getElementById('btnAudio');
+            if (document.fullscreenElement) {
+                btnFs.classList.add('hidden');
+                btnAudio.classList.add('hidden');
+            } else {
+                btnFs.classList.remove('hidden');
+                btnAudio.classList.remove('hidden');
+            }
             setTimeout(sesuaikanSkalaLayar, 100);
         });
         document.body.addEventListener('dblclick', toggleFullscreen);
@@ -388,6 +456,7 @@
             document.getElementById('miniSantriBox').classList.remove('hidden');
 
             jalankanAnimasiTurunSantri();
+            SoundFX.fanfare();
         }
 
         // 4. Eksekutor Perintah Utama
@@ -445,6 +514,7 @@
                 } else {
                     sumberEl.classList.add('hidden');
                 }
+                SoundFX.chime();
                 return;
             }
 
@@ -539,6 +609,7 @@
                 });
 
                 viewSemuaSantri.classList.remove('hidden');
+                SoundFX.chime();
             }
             // === PAPAN URUTAN SOAL ===
             else if (data.type === 'TAMPIL_PAPAN_SOAL') {
@@ -570,6 +641,7 @@
 
                 viewPapanSoal.classList.remove('hidden');
                 viewPapanSoal.classList.add('fade-in');
+                SoundFX.chime();
             }
             // === BUKA MANUAL SANTRI ===
             else if (data.type === 'TAMPIL_SANTRI_MANUAL') {
@@ -617,6 +689,7 @@
                     let s = localSantri[randomIdx];
                     document.getElementById('fotoSantriCenter').src = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama);
                     document.getElementById('nomorSantriCenter').innerText = randomIdx + 1;
+                    SoundFX.tick();
                 }, speedMs);
 
                 setTimeout(() => {
@@ -658,6 +731,7 @@
                     tanyaEl.classList.add('hidden');
                 }
                 document.getElementById('tampilJawaban').innerText = soalFinal.jawaban;
+                SoundFX.chime();
             }
             // === ACAK SOAL ===
             else if (data.type === 'ACAK_SOAL') {
@@ -696,6 +770,7 @@
                     } else {
                         tanyaEl.classList.add('hidden');
                     }
+                    SoundFX.tick();
                 }, speedMs);
 
                 setTimeout(() => {
@@ -718,11 +793,13 @@
                     sumberEl.classList.remove('opacity-40');
                     tanyaEl.classList.remove('opacity-40'); 
                     teksEl.classList.add('efek-final'); 
+                    SoundFX.chime();
                     setTimeout(() => teksEl.classList.remove('efek-final'), 700);
                 }, durationMs);
             } 
             else if (data.type === 'BUKA_JAWABAN') { 
                 areaJawaban.classList.remove('hidden'); 
+                SoundFX.jawaban();
                 areaJawaban.animate([ 
                     { transform: 'translateY(40px) scale(0.92)', opacity: 0 }, 
                     { transform: 'translateY(0) scale(1)', opacity: 1 } 
