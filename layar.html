@@ -169,6 +169,39 @@
             animation: fotoSantriMuncul 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
+        /* Kartu Nomor Soal Tersembunyi Sempurna Sebelum Gilirannya */
+        .soal-tersembunyi {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(18px) scale(0.86);
+        }
+
+        /* Animasi Muncul Berurutan Nomor Soal */
+        @keyframes soalCardPop {
+            0% {
+                opacity: 0;
+                visibility: visible;
+                transform: translateY(18px) scale(0.86);
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+            }
+            65% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(-3px) scale(1.04);
+                box-shadow: 0 0 0 12px rgba(245, 158, 11, 0);
+            }
+            100% {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0) scale(1);
+                box-shadow: 0 10px 25px -8px rgba(6, 95, 70, 0.22);
+            }
+        }
+        .anim-soal-grid {
+            will-change: transform, opacity;
+            animation: soalCardPop 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
         /* Transisi Halus Kartu Saat Peserta Terpilih */
         @keyframes kartuTerpilihReveal {
             0% { opacity: 0.4; transform: scale(0.94) translateY(10px); }
@@ -434,11 +467,11 @@
                 </div>
             </div>
 
-            <!-- VIEW 4: PAPAN URUTAN SOAL -->
-            <div id="viewPapanSoal" class="absolute inset-0 hidden flex flex-col justify-center items-center px-14 pt-24 pb-10 z-30">
-                <div class="text-emerald-900 font-extrabold tracking-[0.24em] uppercase mb-6 text-2xl">Pilih Nomor Soal</div>
-                <div id="gridNomorSoal" class="grid grid-cols-5 gap-5 w-full max-w-4xl max-h-[450px] overflow-y-auto p-2"></div>
-                <div class="flex items-center gap-8 mt-6 text-sm font-semibold text-slate-500">
+            <!-- VIEW 4: PAPAN URUTAN SOAL (AUTO-FIT PRESISI & BERURUTAN) -->
+            <div id="viewPapanSoal" class="absolute inset-0 hidden flex flex-col justify-between items-center px-14 pt-24 pb-10 z-30">
+                <div class="text-emerald-900 font-extrabold tracking-[0.24em] uppercase text-2xl shrink-0">Pilih Nomor Soal</div>
+                <div id="gridNomorSoal" class="grid w-full flex-1 content-center items-center justify-center my-4"></div>
+                <div class="flex items-center gap-8 text-sm font-semibold text-slate-500 shrink-0">
                     <div class="flex items-center gap-2">
                         <span class="w-4 h-4 rounded-full bg-emerald-700 inline-block shadow-sm"></span>
                         <span>Belum Dibuka</span>
@@ -476,13 +509,19 @@
         let lastCommandId = 0;
         let isFirstPoll = true;
         let intervalAcak;
-		let timeoutAcak;
+        let timeoutAcak;
         let santriSeqTimers = [];
+        let soalSeqTimers = [];
         let sedangMengacak = false;
 
         function bersihkanEfekSantri() {
             santriSeqTimers.forEach(t => clearTimeout(t));
             santriSeqTimers = [];
+        }
+
+        function bersihkanEfekSoal() {
+            soalSeqTimers.forEach(t => clearTimeout(t));
+            soalSeqTimers = [];
         }
 
         function setModeUndianSantri(isMengacak, durationMs = 5000) {
@@ -800,10 +839,11 @@
             return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=065f46&color=fef3c7&size=256&font-size=0.4&bold=true`; 
         }
 
-       function sembunyikanSemuaView() {
+        function sembunyikanSemuaView() {
             clearInterval(intervalAcak);
             clearTimeout(timeoutAcak);
             bersihkanEfekSantri();
+            bersihkanEfekSoal();
             hentikanSemuaMp3();
             sedangMengacak = false;
             document.getElementById('viewStandby').classList.add('hidden');
@@ -931,7 +971,6 @@
             const judulSantriEl = document.getElementById('judulViewSantri');
 
             if (data.type === 'RESET_LAYAR') {
-                clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
                 document.getElementById('miniSantriBox').classList.add('hidden');
@@ -944,7 +983,6 @@
             }
 
             if (data.type === 'TAMPIL_AYAT_LANGSUNG') {
-                clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '1';
                 viewSoal.classList.remove('hidden');
@@ -971,7 +1009,6 @@
 
             if (data.type === 'SHOW_SANTRI') {
                 if (localSantri.length === 0) return;
-                clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
 
@@ -1083,41 +1120,106 @@
             }
             else if (data.type === 'TAMPIL_PAPAN_SOAL') {
                 if (localSoal.length === 0) return;
-                clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '1';
 
                 const grid = document.getElementById('gridNomorSoal');
                 grid.innerHTML = '';
                 const sudahTampil = data.sudahTampil || [];
+                const total = localSoal.length;
+
+                // Auto-fit kolom & ukuran kartu agar selalu presisi di tengah tanpa scroll
+                let colsClass = 'grid-cols-5 gap-5 max-w-4xl';
+                let padClass = 'py-6';
+                let numClass = 'text-5xl';
+                let labelClass = 'text-[11px] mt-1';
+
+                if (total === 1) {
+                    colsClass = 'grid-cols-1 gap-5 max-w-[220px]';
+                    padClass = 'py-9';
+                    numClass = 'text-6xl';
+                } else if (total === 2) {
+                    colsClass = 'grid-cols-2 gap-6 max-w-lg';
+                    padClass = 'py-9';
+                    numClass = 'text-6xl';
+                } else if (total === 3) {
+                    colsClass = 'grid-cols-3 gap-6 max-w-2xl';
+                    padClass = 'py-8';
+                    numClass = 'text-6xl';
+                } else if (total === 4) {
+                    colsClass = 'grid-cols-4 gap-5 max-w-3xl';
+                    padClass = 'py-8';
+                    numClass = 'text-5xl';
+                } else if (total <= 10) {
+                    colsClass = 'grid-cols-5 gap-5 max-w-4xl';
+                    padClass = 'py-7';
+                    numClass = 'text-5xl';
+                } else if (total <= 15) {
+                    colsClass = 'grid-cols-5 gap-4 max-w-4xl';
+                    padClass = 'py-5';
+                    numClass = 'text-4xl';
+                } else if (total <= 24) {
+                    colsClass = 'grid-cols-6 gap-3.5 max-w-5xl';
+                    padClass = 'py-4';
+                    numClass = 'text-4xl';
+                    labelClass = 'text-[10px] mt-0.5';
+                } else if (total <= 32) {
+                    colsClass = 'grid-cols-8 gap-3 max-w-5xl';
+                    padClass = 'py-3.5';
+                    numClass = 'text-3xl';
+                    labelClass = 'text-[9px] mt-0.5';
+                } else {
+                    colsClass = 'grid-cols-10 gap-2.5 max-w-6xl';
+                    padClass = 'py-3';
+                    numClass = 'text-2xl';
+                    labelClass = 'text-[8px] mt-0.5';
+                }
+
+                grid.className = `grid w-full flex-1 content-center items-center justify-center my-3 ${colsClass}`;
+
+                const stepMs = total <= 10 ? 180 : (total <= 20 ? 120 : 80);
+                const maxDelayMs = 4500;
+                const cardsHtml = [];
 
                 localSoal.forEach((_, idx) => {
                     const isSudah = sudahTampil.includes(idx);
                     if (isSudah) {
-                        grid.innerHTML += `
-                            <div class="bg-slate-100/90 border-2 border-slate-200 text-slate-400 rounded-2xl py-6 flex flex-col items-center justify-center opacity-50 scale-95 transition-all">
-                                <span class="text-5xl font-black">${idx + 1}</span>
-                                <span class="text-[11px] uppercase tracking-widest font-bold mt-1">Sudah</span>
-                            </div>`;
+                        cardsHtml.push(`
+                            <div id="soalCard_${idx}" class="soal-tersembunyi bg-slate-100/90 border-2 border-slate-200 text-slate-400 rounded-2xl ${padClass} flex flex-col items-center justify-center opacity-50">
+                                <span class="${numClass} font-black">${idx + 1}</span>
+                                <span class="${labelClass} uppercase tracking-widest font-bold">Sudah</span>
+                            </div>`);
                     } else {
-                        grid.innerHTML += `
-                            <div class="bg-gradient-to-br from-emerald-700 to-emerald-900 border-2 border-amber-400/80 text-amber-50 rounded-2xl py-6 flex flex-col items-center justify-center shadow-lg shadow-emerald-900/20 transition-all">
-                                <span class="text-5xl font-black drop-shadow-sm">${idx + 1}</span>
-                                <span class="text-[11px] uppercase tracking-widest font-bold mt-1 text-amber-300">Tersedia</span>
-                            </div>`;
+                        cardsHtml.push(`
+                            <div id="soalCard_${idx}" class="soal-tersembunyi bg-gradient-to-br from-emerald-700 to-emerald-900 border-2 border-amber-400/80 text-amber-50 rounded-2xl ${padClass} flex flex-col items-center justify-center shadow-lg shadow-emerald-900/20">
+                                <span class="${numClass} font-black drop-shadow-sm">${idx + 1}</span>
+                                <span class="${labelClass} uppercase tracking-widest font-bold text-amber-300">Tersedia</span>
+                            </div>`);
                     }
                 });
 
+                grid.innerHTML = cardsHtml.join('');
                 viewPapanSoal.classList.remove('hidden');
-                viewPapanSoal.classList.add('fade-in');
-                SoundFX.chime();
+
+                // Munculkan kotak nomor soal satu per satu diiringi bunyi "tink"
+                localSoal.forEach((_, idx) => {
+                    const delayMs = Math.min(idx * stepMs, maxDelayMs);
+                    const timerId = setTimeout(() => {
+                        const cardEl = document.getElementById(`soalCard_${idx}`);
+                        if (cardEl) {
+                            cardEl.classList.remove('soal-tersembunyi');
+                            cardEl.classList.add('anim-soal-grid');
+                        }
+                        SoundFX.tink();
+                    }, delayMs);
+                    soalSeqTimers.push(timerId);
+                });
             }
             else if (data.type === 'TAMPIL_SANTRI_MANUAL') {
                 if (localSantri.length === 0) return;
                 const finalS = localSantri[data.targetIdx];
                 if (!finalS) { fetchDataLayar(); return; }
 
-                clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '0';
                 if (judulSantriEl) judulSantriEl.innerText = "Peserta";
@@ -1147,7 +1249,6 @@
                 viewSantri.classList.add('fade-in');
                 setModeUndianSantri(true, durationMs);
 
-                clearInterval(intervalAcak);
                 intervalAcak = setInterval(() => {
                     let randomIdx = Math.floor(Math.random() * localSantri.length);
                     let s = localSantri[randomIdx];
@@ -1156,7 +1257,7 @@
                     SoundFX.tick();
                 }, speedMs);
 
-                setTimeout(() => {
+                timeoutAcak = setTimeout(() => {
                     clearInterval(intervalAcak);
                     sedangMengacak = false;
                     if (judulSantriEl) judulSantriEl.innerText = "Peserta Terpilih";
@@ -1168,7 +1269,6 @@
                 const soalFinal = localSoal[data.targetIdx];
                 if (!soalFinal) { fetchDataLayar(); return; }
 
-                clearInterval(intervalAcak);
                 sembunyikanSemuaView();
                 headerMini.style.opacity = '1';
                 viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in');
@@ -1218,7 +1318,6 @@
                 let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
 
-                clearInterval(intervalAcak);
                 intervalAcak = setInterval(() => {
                     let randomSoal = localSoal[Math.floor(Math.random() * localSoal.length)];
                     teksEl.innerText = randomSoal.teks; 
@@ -1237,7 +1336,7 @@
                     SoundFX.tick();
                 }, speedMs);
 
-                setTimeout(() => {
+                timeoutAcak = setTimeout(() => {
                     clearInterval(intervalAcak);
                     sedangMengacak = false;
                     teksEl.innerText = soalFinal.teks; 
