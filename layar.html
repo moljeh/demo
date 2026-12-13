@@ -169,15 +169,39 @@
             animation: fotoSantriMuncul 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* Animasi Turun Berurutan dari Atas untuk Kartu Santri */
-        @keyframes turunRapi {
-            0% { opacity: 0; transform: translateY(-22px) scale(0.96); }
+        /* Transisi Halus Kartu Saat Peserta Terpilih */
+        @keyframes kartuTerpilihReveal {
+            0% { opacity: 0.4; transform: scale(0.94) translateY(10px); }
+            60% { opacity: 1; transform: scale(1.01) translateY(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .anim-kartu-terpilih {
+            will-change: transform, opacity;
+            animation: kartuTerpilihReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Pop Halus Foto Tanpa Berkedip Saat Terpilih */
+        @keyframes fotoTerpilihPop {
+            0% { transform: scale(0.92); }
+            55% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .anim-foto-terpilih {
+            will-change: transform;
+            animation: fotoTerpilihPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animasi Masuk Biodata Mengalir Halus dari Bawah */
+        @keyframes biodataMasukHalus {
+            0% { opacity: 0; transform: translateY(16px) scale(0.98); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         .anim-turun {
-            opacity: 0;
-            animation: turunRapi 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: transform, opacity;
+            animation: biodataMasukHalus 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
+		
+		
     </style>
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
@@ -532,9 +556,31 @@
             }
         }
 
-        // === MESIN EFEK SUARA BROADCAST EDITION (WEB AUDIO API - TANPA MP3) ===
+        // === MESIN EFEK SUARA (WEB AUDIO API + MP3 MANUAL) ===
         let audioCtx = null;
         let audioAktif = false;
+
+        // Daftar file MP3 manual sejajar dengan index.html / layar.html
+        // Catatan: Jika layar memakai folder layar/index.html, ubah menjadi '../benar.mp3', dst.
+        const audioMp3 = {
+            benar: new Audio('benar.mp3'),
+            kurang_tepat: new Audio('salah.mp3'),
+            tepuk_tangan: new Audio('tepuktangan.mp3')
+        };
+        Object.values(audioMp3).forEach(a => { a.preload = 'auto'; });
+
+        function putarMp3(key) {
+            if (!audioAktif) return;
+            const target = audioMp3[key];
+            if (!target) return;
+
+            Object.values(audioMp3).forEach(a => {
+                a.pause();
+                a.currentTime = 0;
+            });
+
+            target.play().catch(err => console.warn('Gagal memutar MP3:', key, err));
+        }
 
         function initAudio() {
             if (!audioCtx) {
@@ -696,6 +742,19 @@
                 notes.forEach((f, i) => {
                     this.playNote(f, { type: 'triangle', duration: 0.75, vol: 0.09, delay: i * 0.055, filterFreq: 3800 });
                 });
+            },
+
+            // === SOUNDBOARD MP3 MANUAL ===
+            benar() {
+                putarMp3('benar');
+            },
+
+            kurangTepat() {
+                putarMp3('kurang_tepat');
+            },
+
+            tepukTangan() {
+                putarMp3('tepuk_tangan');
             }
         };
 
@@ -787,15 +846,32 @@
             prosesPerintah(event.data);
         };
 
-        function jalankanAnimasiTurunSantri() {
-            const items = document.querySelectorAll('#viewSantri .stagger-santri');
-            items.forEach((el, index) => {
+      function jalankanAnimasiTurunSantri() {
+            const kartu = document.getElementById('kartuSantri');
+            const wadahFoto = document.getElementById('wadahFotoSantri');
+            const biodataItems = document.querySelectorAll('#identitasSantriBox .stagger-santri');
+
+            // Animasi halus kartu utama
+            kartu.classList.remove('anim-kartu-terpilih');
+            wadahFoto.classList.remove('anim-foto-terpilih');
+
+            // Reset hanya elemen biodata (foto & judul tetap stabil tanpa kedip)
+            biodataItems.forEach((el, index) => {
                 el.classList.remove('anim-turun');
                 el.style.opacity = '0';
-                el.style.animationDelay = `${(index * 0.1).toFixed(2)}s`;
+                el.style.animationDelay = `${(0.12 + index * 0.075).toFixed(3)}s`;
             });
+
             void document.getElementById('viewSantri').offsetWidth;
-            items.forEach((el) => el.classList.add('anim-turun'));
+
+            requestAnimationFrame(() => {
+                kartu.classList.add('anim-kartu-terpilih');
+                wadahFoto.classList.add('anim-foto-terpilih');
+                biodataItems.forEach((el) => {
+                    el.style.opacity = '';
+                    el.classList.add('anim-turun');
+                });
+            });
         }
 
         function tampilkanDataSantriFinal(finalS, nomorFinal) {
@@ -830,6 +906,13 @@
             if (data.id) lastCommandId = data.id;
 
             if (data.type === 'RELOAD_DATA') { fetchDataLayar(); return; }
+
+            if (data.type === 'EFEK_SUARA') {
+                if (data.sound === 'benar') SoundFX.benar();
+                else if (data.sound === 'kurang_tepat') SoundFX.kurangTepat();
+                else if (data.sound === 'tepuk_tangan') SoundFX.tepukTangan();
+                return;
+            }
 
             const viewStandby = document.getElementById('viewStandby'); 
             const viewSantri = document.getElementById('viewSantri'); 

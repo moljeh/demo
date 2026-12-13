@@ -59,8 +59,8 @@ document.addEventListener("DOMContentLoaded", () => {
     loadSettings();
     document.getElementById('inputSpeed').addEventListener('input', saveSettings);
     document.getElementById('inputDuration').addEventListener('input', saveSettings);
-	
-	renderIconMata('inputLoginPassword');
+
+    renderIconMata('inputLoginPassword');
     renderIconMata('inputPassLama');
 
     if (sessionStorage.getItem('tajwid_admin_auth') === 'true') {
@@ -859,6 +859,8 @@ async function prosesLogin(e) {
             sessionStorage.setItem('tajwid_admin_auth', 'true');
             document.getElementById('loginOverlay').classList.add('hidden');
             inputPass.value = '';
+            inputPass.type = 'password';
+            renderIconMata('inputLoginPassword');
             fetchData();
             loadDaftarSurah();
         } else {
@@ -904,7 +906,10 @@ async function ubahPasswordAdmin() {
         const result = await res.json();
 
         if (result.success) {
-            document.getElementById('inputPassLama').value = '';
+            const passLamaEl = document.getElementById('inputPassLama');
+            passLamaEl.value = '';
+            passLamaEl.type = 'password';
+            renderIconMata('inputPassLama');
             document.getElementById('inputPassBaru').value = '';
             document.getElementById('inputPassKonfirmasi').value = '';
             Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Password admin berhasil diperbarui!', timer: 1800, showConfirmButton: false, ...swalConfig });
@@ -926,6 +931,26 @@ function logoutAdmin() {
     if (overlay) {
         overlay.classList.remove('hidden');
         const inputPass = document.getElementById('inputLoginPassword');
-        if (inputPass) { inputPass.value = ''; inputPass.focus(); }
+        if (inputPass) {
+            inputPass.value = '';
+            inputPass.type = 'password';
+            renderIconMata('inputLoginPassword');
+            inputPass.focus();
+        }
+    }
+}
+
+// === SOUNDBOARD EFEK SUARA INSTAN ===
+function putarEfekSuara(jenis, btnEl) {
+    kirimPerintah({
+        type: 'EFEK_SUARA',
+        sound: jenis
+    });
+
+    if (btnEl) {
+        btnEl.classList.add('ring-2', 'ring-white/80', 'scale-95');
+        setTimeout(() => {
+            btnEl.classList.remove('ring-2', 'ring-white/80', 'scale-95');
+        }, 250);
     }
 }
