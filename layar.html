@@ -200,8 +200,6 @@
             will-change: transform, opacity;
             animation: biodataMasukHalus 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
-		
-		
     </style>
 </head>
 <body class="flex justify-center items-center h-screen w-screen">
@@ -478,7 +476,9 @@
         let lastCommandId = 0;
         let isFirstPoll = true;
         let intervalAcak;
+		let timeoutAcak;
         let santriSeqTimers = [];
+        let sedangMengacak = false;
 
         function bersihkanEfekSantri() {
             santriSeqTimers.forEach(t => clearTimeout(t));
@@ -502,12 +502,12 @@
             const progressBar = document.getElementById('progressUndianBar');
 
             if (isMengacak) {
-                kartu.classList.remove('kartu-mode-final');
+                kartu.classList.remove('kartu-mode-final', 'anim-kartu-terpilih');
                 kartu.classList.add('kartu-mode-acak');
                 banner.classList.add('hidden');
                 isiKartu.classList.remove('pt-0', 'pb-7');
                 isiKartu.classList.add('py-12');
-                wadahFoto.classList.remove('-mt-20');
+                wadahFoto.classList.remove('-mt-20', 'anim-foto-terpilih');
 
                 foto.classList.remove('w-36', 'h-36', 'border-white');
                 foto.classList.add('w-44', 'h-44', 'border-amber-300');
@@ -569,16 +569,19 @@
         };
         Object.values(audioMp3).forEach(a => { a.preload = 'auto'; });
 
-        function putarMp3(key) {
-            if (!audioAktif) return;
-            const target = audioMp3[key];
-            if (!target) return;
-
+        function hentikanSemuaMp3() {
             Object.values(audioMp3).forEach(a => {
                 a.pause();
                 a.currentTime = 0;
             });
+        }
 
+        function putarMp3(key) {
+            if (!audioAktif || sedangMengacak) return;
+            const target = audioMp3[key];
+            if (!target) return;
+
+            hentikanSemuaMp3();
             target.play().catch(err => console.warn('Gagal memutar MP3:', key, err));
         }
 
@@ -593,6 +596,7 @@
         function toggleAudio() {
             initAudio();
             audioAktif = !audioAktif;
+            if (!audioAktif) hentikanSemuaMp3();
             const btn = document.getElementById('btnAudio');
             document.getElementById('iconAudio').innerText = audioAktif ? '🔊' : '🔇';
             btn.title = audioAktif ? 'Matikan Suara' : 'Aktifkan Suara';
@@ -796,8 +800,12 @@
             return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=065f46&color=fef3c7&size=256&font-size=0.4&bold=true`; 
         }
 
-        function sembunyikanSemuaView() {
+       function sembunyikanSemuaView() {
+            clearInterval(intervalAcak);
+            clearTimeout(timeoutAcak);
             bersihkanEfekSantri();
+            hentikanSemuaMp3();
+            sedangMengacak = false;
             document.getElementById('viewStandby').classList.add('hidden');
             document.getElementById('viewSantri').classList.add('hidden');
             document.getElementById('viewSoal').classList.add('hidden');
@@ -846,16 +854,14 @@
             prosesPerintah(event.data);
         };
 
-      function jalankanAnimasiTurunSantri() {
+        function jalankanAnimasiTurunSantri() {
             const kartu = document.getElementById('kartuSantri');
             const wadahFoto = document.getElementById('wadahFotoSantri');
             const biodataItems = document.querySelectorAll('#identitasSantriBox .stagger-santri');
 
-            // Animasi halus kartu utama
             kartu.classList.remove('anim-kartu-terpilih');
             wadahFoto.classList.remove('anim-foto-terpilih');
 
-            // Reset hanya elemen biodata (foto & judul tetap stabil tanpa kedip)
             biodataItems.forEach((el, index) => {
                 el.classList.remove('anim-turun');
                 el.style.opacity = '0';
@@ -908,6 +914,7 @@
             if (data.type === 'RELOAD_DATA') { fetchDataLayar(); return; }
 
             if (data.type === 'EFEK_SUARA') {
+                if (sedangMengacak) return;
                 if (data.sound === 'benar') SoundFX.benar();
                 else if (data.sound === 'kurang_tepat') SoundFX.kurangTepat();
                 else if (data.sound === 'tepuk_tangan') SoundFX.tepukTangan();
@@ -1126,6 +1133,7 @@
                 let durationMs = data.durationMs || 5000;
 
                 sembunyikanSemuaView();
+                sedangMengacak = true;
                 headerMini.style.opacity = '0';
                 if (judulSantriEl) judulSantriEl.innerText = "Mengacak Peserta...";
 
@@ -1150,6 +1158,7 @@
 
                 setTimeout(() => {
                     clearInterval(intervalAcak);
+                    sedangMengacak = false;
                     if (judulSantriEl) judulSantriEl.innerText = "Peserta Terpilih";
                     tampilkanDataSantriFinal(finalS, data.nomorFinal);
                 }, durationMs);
@@ -1194,6 +1203,7 @@
                 if (!soalFinal) { fetchDataLayar(); return; }
 
                 sembunyikanSemuaView();
+                sedangMengacak = true;
                 headerMini.style.opacity = '1';
                 viewSoal.classList.remove('hidden'); viewSoal.classList.add('fade-in');
 
@@ -1229,6 +1239,7 @@
 
                 setTimeout(() => {
                     clearInterval(intervalAcak);
+                    sedangMengacak = false;
                     teksEl.innerText = soalFinal.teks; 
                     if (soalFinal.sumber && soalFinal.sumber.trim() !== '') {
                         sumberEl.innerText = soalFinal.sumber;

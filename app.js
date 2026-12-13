@@ -6,6 +6,10 @@ let santriSudahTampil = [];
 let soalSudahTampil = [];
 let ukuranAyat = 72;
 
+// State Pengaman Undian & Soundboard
+let sedangUndian = false;
+let cooldownSuara = false;
+
 // State Al-Qur'an Digital
 let daftarSurahQuran = [];
 let cacheSurahQuran = {};
@@ -24,6 +28,15 @@ function kirimPerintah(commandObj) {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'setCommand', command: commandObj })
     }).catch(err => console.error("Gagal kirim perintah ke server:", err));
+}
+
+function setKunciSoundboard(terkunci) {
+    document.querySelectorAll('button[onclick^="putarEfekSuara"]').forEach(btn => {
+        btn.disabled = terkunci;
+        btn.classList.toggle('opacity-40', terkunci);
+        btn.classList.toggle('cursor-not-allowed', terkunci);
+        btn.classList.toggle('pointer-events-none', terkunci);
+    });
 }
 
 // === KONTROL MODAL PENGATURAN + TOMBOL BACK HP ===
@@ -177,7 +190,7 @@ function updatePreviewAyat() {
 }
 
 function tampilAyatKeLayar() {
-    if (!teksAyatTerpilih) return;
+    if (sedangUndian || !teksAyatTerpilih) return;
     kirimPerintah({
         type: 'TAMPIL_AYAT_LANGSUNG',
         teks: teksAyatTerpilih,
@@ -638,6 +651,8 @@ function resetRiwayatSoal() {
 }
 
 function resetLayarProyektor() {
+    sedangUndian = false;
+    setKunciSoundboard(false);
     kirimPerintah({ type: 'RESET_LAYAR' });
     Swal.fire({
         icon: 'success',
@@ -650,6 +665,7 @@ function resetLayarProyektor() {
 }
 
 function showSantri() {
+    if (sedangUndian) return;
     if (globalSantri.length === 0) {
         Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig });
         return;
@@ -661,6 +677,7 @@ function showSantri() {
 }
 
 function tampilkanPapanSoal() {
+    if (sedangUndian) return;
     if (globalSoal.length === 0) {
         Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig });
         return;
@@ -672,6 +689,7 @@ function tampilkanPapanSoal() {
 }
 
 function mulaiAcakSantri() {
+    if (sedangUndian) return;
     if (globalSantri.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); return; }
     
     const selSantriIdx = document.getElementById('pilihSantri').value;
@@ -688,18 +706,31 @@ function mulaiAcakSantri() {
         }
         targetSantriIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
     }
+
+    sedangUndian = true;
+    setKunciSoundboard(true);
     
     const { speed, duration } = getSettings();
     kirimPerintah({ type: 'ACAK_SANTRI', targetIdx: targetSantriIdx, nomorFinal: targetSantriIdx + 1, speedMs: speed, durationMs: duration });
     
     const btnSantri = document.getElementById('btnAcakSantri'); 
+    const btnManualSantri = document.getElementById('btnManualSantri');
+    const btnShowSantri = document.getElementById('btnShowSantri');
+
     btnSantri.disabled = true; btnSantri.innerText = `Mengacak... (${duration/1000}s)`; 
     btnSantri.classList.add('bg-slate-600', 'cursor-not-allowed'); btnSantri.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+    if (btnManualSantri) btnManualSantri.disabled = true;
+    if (btnShowSantri) btnShowSantri.disabled = true;
     document.getElementById('panelSoal').classList.add('opacity-50'); 
     
     setTimeout(() => { 
+        sedangUndian = false;
+        setKunciSoundboard(false);
+
         btnSantri.disabled = false; btnSantri.innerText = "Putar Undian"; 
         btnSantri.classList.remove('bg-slate-600', 'cursor-not-allowed'); btnSantri.classList.add('bg-indigo-600', 'hover:bg-indigo-500'); 
+        if (btnManualSantri) btnManualSantri.disabled = false;
+        if (btnShowSantri) btnShowSantri.disabled = false;
         aktifkanPanelSoal();
         
         if (!santriSudahTampil.includes(targetSantriIdx)) {
@@ -711,6 +742,7 @@ function mulaiAcakSantri() {
 }
 
 function tampilSantriManual() {
+    if (sedangUndian) return;
     if (globalSantri.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); return; }
 
     const selSantriIdx = document.getElementById('pilihSantri').value;
@@ -731,6 +763,7 @@ function tampilSantriManual() {
 }
 
 function mulaiAcakSoal() {
+    if (sedangUndian) return;
     if (globalSoal.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig }); return; }
     
     const selSoalIdx = document.getElementById('pilihSoal').value;
@@ -748,17 +781,30 @@ function mulaiAcakSoal() {
         targetSoalIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
     }
 
+    sedangUndian = true;
+    setKunciSoundboard(true);
+
     const { speed, duration } = getSettings();
     soalAktif = globalSoal[targetSoalIdx];
     kirimPerintah({ type: 'ACAK_SOAL', targetIdx: targetSoalIdx, speedMs: speed, durationMs: duration });
     
     const btnSoal = document.getElementById('btnAcakSoal'); 
+    const btnManualSoal = document.getElementById('btnManualSoal');
+    const btnPapanSoal = document.getElementById('btnPapanSoal');
+
     btnSoal.disabled = true; btnSoal.innerText = `Mengacak... (${duration/1000}s)`; 
     btnSoal.classList.add('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); btnSoal.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg');
+    if (btnManualSoal) btnManualSoal.disabled = true;
+    if (btnPapanSoal) btnPapanSoal.disabled = true;
     
     setTimeout(() => { 
+        sedangUndian = false;
+        setKunciSoundboard(false);
+
         btnSoal.disabled = false; btnSoal.innerText = "Putar Undian"; 
         btnSoal.classList.remove('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); btnSoal.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg'); 
+        if (btnManualSoal) btnManualSoal.disabled = false;
+        if (btnPapanSoal) btnPapanSoal.disabled = false;
         aktifkanTombolJawaban();
 
         if (!soalSudahTampil.includes(targetSoalIdx)) {
@@ -770,6 +816,7 @@ function mulaiAcakSoal() {
 }
 
 function tampilSoalManual() {
+    if (sedangUndian) return;
     if (globalSoal.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig }); return; }
 
     const selSoalIdx = document.getElementById('pilihSoal').value;
@@ -791,6 +838,7 @@ function tampilSoalManual() {
 }
 
 function bukaJawaban() {
+    if (sedangUndian) return;
     if (!soalAktif || !soalAktif.jawaban || soalAktif.jawaban.trim() === '') return; 
     kirimPerintah({ type: 'BUKA_JAWABAN' });
     const btnJawaban = document.getElementById('btnJawaban'); 
@@ -940,14 +988,20 @@ function logoutAdmin() {
     }
 }
 
-// === SOUNDBOARD EFEK SUARA INSTAN ===
+// === SOUNDBOARD EFEK SUARA INSTAN (DENGAN PENGAMAN) ===
 function putarEfekSuara(jenis, btnEl) {
+    if (sedangUndian || cooldownSuara) return;
+
+    cooldownSuara = true;
+    setTimeout(() => { cooldownSuara = false; }, 700);
+
     kirimPerintah({
         type: 'EFEK_SUARA',
         sound: jenis
     });
 
     if (btnEl) {
+        btnEl.blur();
         btnEl.classList.add('ring-2', 'ring-white/80', 'scale-95');
         setTimeout(() => {
             btnEl.classList.remove('ring-2', 'ring-white/80', 'scale-95');
