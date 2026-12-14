@@ -766,7 +766,26 @@
         function toggleAudio() {
             initAudio();
             audioAktif = !audioAktif;
-            if (!audioAktif) hentikanSemuaMp3();
+            if (!audioAktif) {
+                hentikanSemuaMp3();
+            } else {
+                // Pancing izin autoplay browser secara senyap untuk ketiga file MP3
+                Object.values(audioMp3).forEach(a => {
+                    a.muted = true;
+                    const p = a.play();
+                    if (p !== undefined) {
+                        p.then(() => {
+                            a.pause();
+                            a.currentTime = 0;
+                            a.muted = false;
+                        }).catch(() => {
+                            a.muted = false;
+                        });
+                    } else {
+                        a.muted = false;
+                    }
+                });
+            }
             const btn = document.getElementById('btnAudio');
             document.getElementById('iconAudio').innerText = audioAktif ? '🔊' : '🔇';
             btn.title = audioAktif ? 'Matikan Suara' : 'Aktifkan Suara';
@@ -888,7 +907,6 @@
                 overtone.stop(now + 0.15);
             },
 
-            // Nada konfirmasi jernih saat nomor soal berhenti terpilih
             nomorTerpilih() {
                 if (!audioAktif) return;
                 const notes = [659.25, 880.00, 1318.51];
@@ -1401,6 +1419,11 @@
                 let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
 
+                const validPool = Array.isArray(data.poolAcak)
+                    ? data.poolAcak.filter(i => i >= 0 && i < localSantri.length)
+                    : [];
+                const spinPool = validPool.length > 1 ? validPool : localSantri.map((_, i) => i);
+
                 sembunyikanSemuaView();
                 sedangMengacak = true;
                 headerMini.style.opacity = '0';
@@ -1416,8 +1439,15 @@
                 viewSantri.classList.add('fade-in');
                 setModeUndianSantri(true, durationMs);
 
+                let lastSpinIdx = -1;
                 intervalAcak = setInterval(() => {
-                    let randomIdx = Math.floor(Math.random() * localSantri.length);
+                    let randomIdx = spinPool[Math.floor(Math.random() * spinPool.length)];
+                    if (spinPool.length > 1 && randomIdx === lastSpinIdx) {
+                        const pos = spinPool.indexOf(randomIdx);
+                        randomIdx = spinPool[(pos + 1) % spinPool.length];
+                    }
+                    lastSpinIdx = randomIdx;
+
                     let s = localSantri[randomIdx];
                     document.getElementById('fotoSantriCenter').src = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama);
                     document.getElementById('nomorSantriCenter').innerText = randomIdx + 1;
@@ -1448,6 +1478,11 @@
                 let speedMs = data.speedMs || 180;
                 let durationMs = data.durationMs || 5000;
 
+                const validPool = Array.isArray(data.poolAcak)
+                    ? data.poolAcak.filter(i => i >= 0 && i < localSoal.length)
+                    : [];
+                const spinPool = validPool.length > 1 ? validPool : localSoal.map((_, i) => i);
+
                 sembunyikanSemuaView();
                 sedangMengacak = true;
                 headerMini.style.opacity = '1';
@@ -1457,16 +1492,21 @@
                 setModeUndianSoal(true, durationMs);
 
                 const nomorEl = document.getElementById('nomorSoalAcak');
-                nomorEl.innerText = Math.floor(Math.random() * localSoal.length) + 1;
+                let lastSpinIdx = spinPool[Math.floor(Math.random() * spinPool.length)];
+                nomorEl.innerText = lastSpinIdx + 1;
 
-                // Putar nomor soalnya saja
                 intervalAcak = setInterval(() => {
-                    const randomNum = Math.floor(Math.random() * localSoal.length) + 1;
-                    nomorEl.innerText = randomNum;
+                    let randomIdx = spinPool[Math.floor(Math.random() * spinPool.length)];
+                    if (spinPool.length > 1 && randomIdx === lastSpinIdx) {
+                        const pos = spinPool.indexOf(randomIdx);
+                        randomIdx = spinPool[(pos + 1) % spinPool.length];
+                    }
+                    lastSpinIdx = randomIdx;
+
+                    nomorEl.innerText = randomIdx + 1;
                     SoundFX.tick();
                 }, speedMs);
 
-                // Setelah durasi selesai: kunci nomor terpilih + jeda 1.3 detik -> buka ayat
                 timeoutAcak = setTimeout(() => {
                     clearInterval(intervalAcak);
                     nomorEl.innerText = data.targetIdx + 1;

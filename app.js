@@ -4,6 +4,8 @@ let globalSoal = [];
 let soalAktif = null;
 let santriSudahTampil = []; 
 let soalSudahTampil = [];
+let kandidatUndianSantri = [];
+let kandidatUndianSoal = [];
 let ukuranAyat = 72;
 
 // State Pengaman Undian & Soundboard
@@ -37,6 +39,183 @@ function setKunciSoundboard(terkunci) {
         btn.classList.toggle('cursor-not-allowed', terkunci);
         btn.classList.toggle('pointer-events-none', terkunci);
     });
+}
+
+function setKunciPanelSoal(terkunci) {
+    const panel = document.getElementById('panelSoal');
+    if (panel) panel.classList.toggle('opacity-50', terkunci);
+
+    const ids = ['pilihSoal', 'btnToggleKandidatSoal', 'btnPapanSoal', 'btnAcakSoal', 'btnManualSoal', 'btnJawaban'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && terkunci) {
+            el.disabled = true;
+            el.classList.add('cursor-not-allowed');
+        }
+    });
+}
+
+// === TARGET KANDIDAT UNDIAN SANTRI (1, 3, 5, ATAU BEBAS) ===
+function togglePanelKandidat() {
+    const box = document.getElementById('boxKandidatSantri');
+    const ikon = document.getElementById('ikonToggleKandidat');
+    if (!box) return;
+    const isHidden = box.classList.toggle('hidden');
+    if (ikon) ikon.innerText = isHidden ? '▼' : '▲';
+}
+
+function simpanKandidatSantri() {
+    localStorage.setItem('tajwid_kandidat_santri', JSON.stringify(kandidatUndianSantri));
+    updateBadgeKandidat();
+}
+
+function updateBadgeKandidat() {
+    const badge = document.getElementById('badgeJumlahKandidat');
+    if (!badge) return;
+    const aktif = kandidatUndianSantri.filter(idx => !santriSudahTampil.includes(idx) && idx < globalSantri.length);
+    if (aktif.length > 0) {
+        badge.innerText = `${aktif.length} dipilih`;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+function toggleKandidatSantri(idx, isChecked) {
+    if (santriSudahTampil.includes(idx)) return;
+    if (isChecked) {
+        if (!kandidatUndianSantri.includes(idx)) kandidatUndianSantri.push(idx);
+        const selSantri = document.getElementById('pilihSantri');
+        if (selSantri) selSantri.value = '';
+    } else {
+        kandidatUndianSantri = kandidatUndianSantri.filter(i => i !== idx);
+    }
+    simpanKandidatSantri();
+}
+
+function resetKandidatSantri() {
+    kandidatUndianSantri = [];
+    simpanKandidatSantri();
+    renderKandidatChecklist();
+}
+
+function renderKandidatChecklist() {
+    const container = document.getElementById('listKandidatSantri');
+    if (!container) return;
+
+    if (globalSantri.length === 0) {
+        container.innerHTML = '<p class="text-slate-500 text-center py-2">Data santri kosong.</p>';
+        updateBadgeKandidat();
+        return;
+    }
+
+    container.innerHTML = globalSantri.map((s, idx) => {
+        const sudah = santriSudahTampil.includes(idx);
+        const checked = !sudah && kandidatUndianSantri.includes(idx);
+        if (sudah) {
+            return `
+                <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-slate-800/40 text-slate-500 cursor-not-allowed">
+                    <span class="flex items-center gap-2 truncate">
+                        <input type="checkbox" disabled class="w-3.5 h-3.5 rounded opacity-40">
+                        <span class="truncate line-through">${idx + 1}. ${s.nama} (${s.kelas})</span>
+                    </span>
+                    <span class="text-[10px] text-emerald-500/70 font-semibold shrink-0">Sudah</span>
+                </label>`;
+        }
+        return `
+            <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-slate-800 text-slate-200 cursor-pointer transition">
+                <span class="flex items-center gap-2 truncate">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleKandidatSantri(${idx}, this.checked)" class="w-3.5 h-3.5 accent-amber-500 rounded cursor-pointer">
+                    <span class="truncate">${idx + 1}. ${s.nama} <span class="text-slate-400">(${s.kelas})</span></span>
+                </span>
+            </label>`;
+    }).join('');
+
+    updateBadgeKandidat();
+}
+
+// === TARGET KANDIDAT UNDIAN SOAL (1, 3, 5, ATAU BEBAS) ===
+function togglePanelKandidatSoal() {
+    const box = document.getElementById('boxKandidatSoal');
+    const ikon = document.getElementById('ikonToggleKandidatSoal');
+    if (!box) return;
+    const isHidden = box.classList.toggle('hidden');
+    if (ikon) ikon.innerText = isHidden ? '▼' : '▲';
+}
+
+function simpanKandidatSoal() {
+    localStorage.setItem('tajwid_kandidat_soal', JSON.stringify(kandidatUndianSoal));
+    updateBadgeKandidatSoal();
+}
+
+function updateBadgeKandidatSoal() {
+    const badge = document.getElementById('badgeJumlahKandidatSoal');
+    if (!badge) return;
+    const aktif = kandidatUndianSoal.filter(idx => !soalSudahTampil.includes(idx) && idx < globalSoal.length);
+    if (aktif.length > 0) {
+        badge.innerText = `${aktif.length} dipilih`;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+function toggleKandidatSoal(idx, isChecked) {
+    if (soalSudahTampil.includes(idx)) return;
+    if (isChecked) {
+        if (!kandidatUndianSoal.includes(idx)) kandidatUndianSoal.push(idx);
+        const selSoal = document.getElementById('pilihSoal');
+        if (selSoal) selSoal.value = '';
+    } else {
+        kandidatUndianSoal = kandidatUndianSoal.filter(i => i !== idx);
+    }
+    simpanKandidatSoal();
+}
+
+function resetKandidatSoal() {
+    kandidatUndianSoal = [];
+    simpanKandidatSoal();
+    renderKandidatSoalChecklist();
+}
+
+function renderKandidatSoalChecklist() {
+    const container = document.getElementById('listKandidatSoal');
+    if (!container) return;
+
+    if (globalSoal.length === 0) {
+        container.innerHTML = '<p class="text-slate-500 text-center py-2">Data soal kosong.</p>';
+        updateBadgeKandidatSoal();
+        return;
+    }
+
+    container.innerHTML = globalSoal.map((soal, idx) => {
+        const sudah = soalSudahTampil.includes(idx);
+        const checked = !sudah && kandidatUndianSoal.includes(idx);
+        const rawPreview = (soal.sumber && soal.sumber.trim() !== '')
+            ? soal.sumber
+            : ((soal.pertanyaan && soal.pertanyaan.trim() !== '') ? soal.pertanyaan : (soal.teks || 'Soal'));
+        const preview = rawPreview.replace(/</g, '&lt;').replace(/>/g, '&gt;').substring(0, 38);
+
+        if (sudah) {
+            return `
+                <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-slate-800/40 text-slate-500 cursor-not-allowed">
+                    <span class="flex items-center gap-2 truncate">
+                        <input type="checkbox" disabled class="w-3.5 h-3.5 rounded opacity-40">
+                        <span class="truncate line-through">Soal ${idx + 1} • ${preview}</span>
+                    </span>
+                    <span class="text-[10px] text-emerald-500/70 font-semibold shrink-0">Sudah</span>
+                </label>`;
+        }
+        return `
+            <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-slate-800 text-slate-200 cursor-pointer transition">
+                <span class="flex items-center gap-2 truncate">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleKandidatSoal(${idx}, this.checked)" class="w-3.5 h-3.5 accent-amber-500 rounded cursor-pointer">
+                    <span class="truncate"><span class="text-amber-400 font-bold">Soal ${idx + 1}</span> • ${preview}</span>
+                </span>
+            </label>`;
+    }).join('');
+
+    updateBadgeKandidatSoal();
 }
 
 // === KONTROL MODAL PENGATURAN + TOMBOL BACK HP ===
@@ -236,11 +415,27 @@ function loadSettings() {
     }
 
     try {
+        const savedKandidat = localStorage.getItem('tajwid_kandidat_santri');
+        if (savedKandidat) kandidatUndianSantri = JSON.parse(savedKandidat) || [];
+    } catch (e) {
+        kandidatUndianSantri = [];
+        localStorage.removeItem('tajwid_kandidat_santri');
+    }
+
+    try {
         const savedRiwayatSoal = localStorage.getItem('tajwid_soal_tampil');
         if (savedRiwayatSoal) soalSudahTampil = JSON.parse(savedRiwayatSoal) || [];
     } catch (e) {
         soalSudahTampil = [];
         localStorage.removeItem('tajwid_soal_tampil');
+    }
+
+    try {
+        const savedKandidatSoal = localStorage.getItem('tajwid_kandidat_soal');
+        if (savedKandidatSoal) kandidatUndianSoal = JSON.parse(savedKandidatSoal) || [];
+    } catch (e) {
+        kandidatUndianSoal = [];
+        localStorage.removeItem('tajwid_kandidat_soal');
     }
 
     const savedLebar = localStorage.getItem('tajwid_lebar'); 
@@ -353,7 +548,11 @@ async function fetchData() {
             globalSantri = result.santri; 
             globalSoal = result.soal; 
             santriSudahTampil = santriSudahTampil.filter(idx => idx < globalSantri.length);
+            kandidatUndianSantri = kandidatUndianSantri.filter(idx => idx < globalSantri.length && !santriSudahTampil.includes(idx));
             soalSudahTampil = soalSudahTampil.filter(idx => idx < globalSoal.length);
+            kandidatUndianSoal = kandidatUndianSoal.filter(idx => idx < globalSoal.length && !soalSudahTampil.includes(idx));
+            simpanKandidatSantri();
+            simpanKandidatSoal();
             populateDropdowns(); 
             renderTables(); 
         }
@@ -390,42 +589,62 @@ function populateDropdowns() {
 
     if (prevSantri !== "" && prevSantri < globalSantri.length) selSantri.value = prevSantri;
     if (prevSoal !== "" && prevSoal < globalSoal.length) selSoal.value = prevSoal;
+
+    renderKandidatChecklist();
+    renderKandidatSoalChecklist();
 }
 
 function renderTables() {
     const tbSantri = document.getElementById('tabelSantriBody'); tbSantri.innerHTML = '';
     globalSantri.forEach((s, i) => { 
         let img = (s.foto && s.foto.startsWith('data:image')) ? s.foto : getAvatarUrl(s.nama); 
-        tbSantri.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
-            <td class="p-3 text-center">
-                <input type="checkbox" value="${i}" onchange="updateBulkDeleteUI('Santri')" class="check-santri w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+        tbSantri.innerHTML += `<tr class="block sm:table-row bg-slate-900/80 sm:bg-transparent border border-slate-700 sm:border-0 sm:border-b sm:border-slate-700 rounded-xl sm:rounded-none p-3.5 sm:p-0 hover:bg-slate-700/50 transition">
+            <td class="flex items-center justify-between sm:table-cell pb-2.5 mb-2.5 border-b border-slate-800 sm:border-0 sm:pb-3 sm:mb-0 sm:p-3 sm:text-center">
+                <label class="flex items-center gap-2 cursor-pointer sm:justify-center">
+                    <input type="checkbox" value="${i}" onchange="updateBulkDeleteUI('Santri')" class="check-santri w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                    <span class="sm:hidden text-[11px] font-bold text-slate-400">Santri #${i + 1}</span>
+                </label>
+                <span class="sm:hidden text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">${s.kelas}</span>
             </td>
-            <td class="p-3 flex items-center gap-3"><img src="${img}" class="w-8 h-8 rounded-full border border-slate-500 shrink-0">${s.nama}</td>
-            <td class="p-3">${s.kelas}</td>
-            <td class="p-3">${s.alamat || '-'}</td>
-            <td class="p-3 whitespace-nowrap">
-                <button onclick="editSantri(${i})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
-                <button onclick="hapusData('Santri', ${i})" class="text-red-400 hover:text-red-300">Hapus</button>
+            <td class="flex items-center gap-3 py-1 sm:p-3 font-semibold text-white">
+                <img src="${img}" class="w-9 h-9 sm:w-8 sm:h-8 rounded-full object-cover border border-slate-500 shrink-0">
+                <span>${s.nama}</span>
+            </td>
+            <td class="hidden sm:table-cell p-3">${s.kelas}</td>
+            <td class="block sm:table-cell py-1 sm:p-3 text-slate-300">
+                <span class="sm:hidden text-[11px] text-slate-400 mr-1">Asal:</span>${s.alamat || '-'}
+            </td>
+            <td class="flex items-center justify-end gap-2 pt-2.5 mt-2 border-t border-slate-800 sm:border-0 sm:pt-3 sm:mt-0 sm:table-cell sm:p-3 whitespace-nowrap">
+                <button onclick="editSantri(${i})" class="bg-blue-500/15 sm:bg-transparent text-blue-400 hover:text-blue-300 px-3 py-1 sm:p-0 rounded-lg font-semibold sm:font-normal sm:mr-3 transition">Edit</button>
+                <button onclick="hapusData('Santri', ${i})" class="bg-rose-500/15 sm:bg-transparent text-red-400 hover:text-red-300 px-3 py-1 sm:p-0 rounded-lg font-semibold sm:font-normal transition">Hapus</button>
             </td>
         </tr>`; 
     });
 
     const tbSoal = document.getElementById('tabelSoalBody'); tbSoal.innerHTML = '';
     globalSoal.forEach((s, i) => { 
-        const badgeSumber = s.sumber ? `<div class="text-[11px] text-emerald-400 font-sans mt-1">${s.sumber}</div>` : '';
-        tbSoal.innerHTML += `<tr class="border-b border-slate-700 hover:bg-slate-700/50">
-            <td class="p-3 text-center">
-                <input type="checkbox" value="${i}" onchange="updateBulkDeleteUI('Soal')" class="check-soal w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+        const badgeSumber = s.sumber ? `<div class="text-[11px] text-emerald-400 font-sans mt-1.5">${s.sumber}</div>` : '';
+        tbSoal.innerHTML += `<tr class="block sm:table-row bg-slate-900/80 sm:bg-transparent border border-slate-700 sm:border-0 sm:border-b sm:border-slate-700 rounded-xl sm:rounded-none p-3.5 sm:p-0 hover:bg-slate-700/50 transition">
+            <td class="flex items-center justify-between sm:table-cell pb-2.5 mb-2.5 border-b border-slate-800 sm:border-0 sm:pb-3 sm:mb-0 sm:p-3 sm:text-center">
+                <label class="flex items-center gap-2 cursor-pointer sm:justify-center">
+                    <input type="checkbox" value="${i}" onchange="updateBulkDeleteUI('Soal')" class="check-soal w-4 h-4 accent-emerald-500 cursor-pointer rounded">
+                    <span class="sm:hidden text-[11px] font-bold text-amber-400">Soal #${i + 1}</span>
+                </label>
+                <span class="sm:hidden text-[10px] text-slate-400">${s.sumber || ''}</span>
             </td>
-            <td class="p-3 text-right">
-                <div class="font-arab text-xl" dir="rtl">${s.teks}</div>
-                ${badgeSumber}
+            <td class="block sm:table-cell p-3 bg-slate-950/60 sm:bg-transparent rounded-lg sm:rounded-none mb-2.5 sm:mb-0 text-right">
+                <div class="font-arab text-lg sm:text-xl text-white" dir="rtl">${s.teks}</div>
+                <div class="hidden sm:block">${badgeSumber}</div>
             </td>
-            <td class="p-3">${s.pertanyaan || '-'}</td>
-            <td class="p-3 font-bold text-emerald-400">${s.jawaban || '-'}</td>
-            <td class="p-3 whitespace-nowrap">
-                <button onclick="editSoal(${i})" class="text-blue-400 hover:text-blue-300 mr-3">Edit</button>
-                <button onclick="hapusData('Soal', ${i})" class="text-red-400 hover:text-red-300">Hapus</button>
+            <td class="block sm:table-cell py-1 sm:p-3 text-slate-300">
+                <span class="sm:hidden text-[11px] text-slate-400 block">Pertanyaan:</span>${s.pertanyaan || '-'}
+            </td>
+            <td class="block sm:table-cell py-1 sm:p-3 font-bold text-emerald-400">
+                <span class="sm:hidden text-[11px] font-normal text-slate-400 block">Jawaban:</span>${s.jawaban || '-'}
+            </td>
+            <td class="flex items-center justify-end gap-2 pt-2.5 mt-2 border-t border-slate-800 sm:border-0 sm:pt-3 sm:mt-0 sm:table-cell sm:p-3 whitespace-nowrap">
+                <button onclick="editSoal(${i})" class="bg-blue-500/15 sm:bg-transparent text-blue-400 hover:text-blue-300 px-3 py-1 sm:p-0 rounded-lg font-semibold sm:font-normal sm:mr-3 transition">Edit</button>
+                <button onclick="hapusData('Soal', ${i})" class="bg-rose-500/15 sm:bg-transparent text-red-400 hover:text-red-300 px-3 py-1 sm:p-0 rounded-lg font-semibold sm:font-normal transition">Hapus</button>
             </td>
         </tr>`; 
     });
@@ -448,12 +667,13 @@ function updateBulkDeleteUI(tipe) {
     const btn = document.getElementById(`btnHapusBulk${tipe}`);
     const countEl = document.getElementById(`countBulk${tipe}`);
     const checkAll = document.getElementById(`checkAll${tipe}`);
+    const checkAllMobile = document.getElementById(`checkAll${tipe}Mobile`);
+    const isAllChecked = allChecks.length > 0 && checkedItems.length === allChecks.length;
 
     if (countEl) countEl.innerText = checkedItems.length;
     if (btn) btn.classList.toggle('hidden', checkedItems.length === 0);
-    if (checkAll) {
-        checkAll.checked = allChecks.length > 0 && checkedItems.length === allChecks.length;
-    }
+    if (checkAll) checkAll.checked = isAllChecked;
+    if (checkAllMobile) checkAllMobile.checked = isAllChecked;
 }
 
 async function hapusTerpilih(tipe) {
@@ -593,6 +813,13 @@ function aktifkanPanelSoal() {
     document.getElementById('panelSoal').classList.remove('opacity-50'); 
     document.getElementById('pilihSoal').disabled = false; 
     document.getElementById('pilihSoal').classList.remove('cursor-not-allowed'); 
+
+    const btnKandidatSoal = document.getElementById('btnToggleKandidatSoal');
+    if (btnKandidatSoal) {
+        btnKandidatSoal.disabled = false;
+        btnKandidatSoal.classList.remove('cursor-not-allowed');
+        btnKandidatSoal.classList.add('cursor-pointer');
+    }
     
     const btnPapan = document.getElementById('btnPapanSoal');
     btnPapan.disabled = false;
@@ -691,37 +918,65 @@ function tampilkanPapanSoal() {
 function mulaiAcakSantri() {
     if (sedangUndian) return;
     if (globalSantri.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Santri masih kosong!', ...swalConfig }); return; }
-    
+
+    let belumTampilIndices = [];
+    globalSantri.forEach((_, idx) => {
+        if (!santriSudahTampil.includes(idx)) belumTampilIndices.push(idx);
+    });
+
+    if (belumTampilIndices.length === 0) {
+        Swal.fire({ icon: 'info', title: 'Selesai!', text: 'Semua santri sudah tampil dan tidak bisa diacak lagi. Klik "Reset Riwayat" untuk mengulang.', ...swalConfig });
+        return;
+    }
+
     const selSantriIdx = document.getElementById('pilihSantri').value;
     let targetSantriIdx;
 
     if (selSantriIdx !== "") {
-        targetSantriIdx = parseInt(selSantriIdx);
-    } else {
-        let availableIndices = [];
-        globalSantri.forEach((_, idx) => { if (!santriSudahTampil.includes(idx)) availableIndices.push(idx); });
-        if (availableIndices.length === 0) {
-            Swal.fire({ icon: 'info', title: 'Selesai!', text: 'Semua santri sudah tampil. Klik "Reset Riwayat" atau pilih santri secara manual.', ...swalConfig }); 
-            return; 
+        const chosenIdx = parseInt(selSantriIdx);
+        if (santriSudahTampil.includes(chosenIdx)) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Santri Sudah Tampil',
+                text: `${globalSantri[chosenIdx].nama} sudah pernah tampil dan tidak bisa diacak lagi kecuali riwayat di-reset.`,
+                ...swalConfig
+            });
+            return;
         }
-        targetSantriIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+        targetSantriIdx = chosenIdx;
+    } else {
+        const kandidatAktif = kandidatUndianSantri.filter(idx => belumTampilIndices.includes(idx));
+        if (kandidatAktif.length > 0) {
+            targetSantriIdx = kandidatAktif[Math.floor(Math.random() * kandidatAktif.length)];
+        } else {
+            targetSantriIdx = belumTampilIndices[Math.floor(Math.random() * belumTampilIndices.length)];
+        }
     }
 
     sedangUndian = true;
     setKunciSoundboard(true);
+    setKunciPanelSoal(true);
     
     const { speed, duration } = getSettings();
-    kirimPerintah({ type: 'ACAK_SANTRI', targetIdx: targetSantriIdx, nomorFinal: targetSantriIdx + 1, speedMs: speed, durationMs: duration });
+    kirimPerintah({
+        type: 'ACAK_SANTRI',
+        targetIdx: targetSantriIdx,
+        nomorFinal: targetSantriIdx + 1,
+        poolAcak: belumTampilIndices,
+        speedMs: speed,
+        durationMs: duration
+    });
     
     const btnSantri = document.getElementById('btnAcakSantri'); 
     const btnManualSantri = document.getElementById('btnManualSantri');
     const btnShowSantri = document.getElementById('btnShowSantri');
+    const btnToggleKandidat = document.getElementById('btnToggleKandidat');
 
     btnSantri.disabled = true; btnSantri.innerText = `Mengacak... (${duration/1000}s)`; 
     btnSantri.classList.add('bg-slate-600', 'cursor-not-allowed'); btnSantri.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
     if (btnManualSantri) btnManualSantri.disabled = true;
     if (btnShowSantri) btnShowSantri.disabled = true;
-    document.getElementById('panelSoal').classList.add('opacity-50'); 
+    if (btnToggleKandidat) btnToggleKandidat.disabled = true;
     
     setTimeout(() => { 
         sedangUndian = false;
@@ -731,13 +986,16 @@ function mulaiAcakSantri() {
         btnSantri.classList.remove('bg-slate-600', 'cursor-not-allowed'); btnSantri.classList.add('bg-indigo-600', 'hover:bg-indigo-500'); 
         if (btnManualSantri) btnManualSantri.disabled = false;
         if (btnShowSantri) btnShowSantri.disabled = false;
+        if (btnToggleKandidat) btnToggleKandidat.disabled = false;
         aktifkanPanelSoal();
         
         if (!santriSudahTampil.includes(targetSantriIdx)) {
             santriSudahTampil.push(targetSantriIdx);
             localStorage.setItem('tajwid_santri_tampil', JSON.stringify(santriSudahTampil));
-            populateDropdowns();
         }
+        kandidatUndianSantri = kandidatUndianSantri.filter(idx => idx !== targetSantriIdx);
+        simpanKandidatSantri();
+        populateDropdowns();
     }, duration);
 }
 
@@ -758,44 +1016,80 @@ function tampilSantriManual() {
     if (!santriSudahTampil.includes(targetSantriIdx)) {
         santriSudahTampil.push(targetSantriIdx);
         localStorage.setItem('tajwid_santri_tampil', JSON.stringify(santriSudahTampil));
-        populateDropdowns();
     }
+    kandidatUndianSantri = kandidatUndianSantri.filter(idx => idx !== targetSantriIdx);
+    simpanKandidatSantri();
+    populateDropdowns();
 }
 
 function mulaiAcakSoal() {
     if (sedangUndian) return;
     if (globalSoal.length === 0) { Swal.fire({ icon: 'error', title: 'Oops...', text: 'Data Soal masih kosong!', ...swalConfig }); return; }
-    
+
+    let belumTampilIndices = [];
+    globalSoal.forEach((_, idx) => {
+        if (!soalSudahTampil.includes(idx)) belumTampilIndices.push(idx);
+    });
+
+    if (belumTampilIndices.length === 0) {
+        Swal.fire({ icon: 'info', title: 'Selesai!', text: 'Semua soal sudah digunakan dan tidak bisa diacak lagi. Klik "Reset Riwayat" untuk mengulang.', ...swalConfig });
+        return;
+    }
+
     const selSoalIdx = document.getElementById('pilihSoal').value;
     let targetSoalIdx;
 
     if (selSoalIdx !== "") {
-        targetSoalIdx = parseInt(selSoalIdx);
-    } else {
-        let availableIndices = [];
-        globalSoal.forEach((_, idx) => { if (!soalSudahTampil.includes(idx)) availableIndices.push(idx); });
-        if (availableIndices.length === 0) {
-            Swal.fire({ icon: 'info', title: 'Selesai!', text: 'Semua soal sudah digunakan. Klik "Reset Riwayat" atau pilih soal secara manual.', ...swalConfig }); 
-            return; 
+        const chosenIdx = parseInt(selSoalIdx);
+        if (soalSudahTampil.includes(chosenIdx)) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Soal Sudah Tampil',
+                text: `Soal nomor ${chosenIdx + 1} sudah pernah digunakan dan tidak bisa diacak lagi kecuali riwayat di-reset.`,
+                ...swalConfig
+            });
+            return;
         }
-        targetSoalIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+        targetSoalIdx = chosenIdx;
+    } else {
+        const kandidatAktif = kandidatUndianSoal.filter(idx => belumTampilIndices.includes(idx));
+        if (kandidatAktif.length > 0) {
+            targetSoalIdx = kandidatAktif[Math.floor(Math.random() * kandidatAktif.length)];
+        } else {
+            targetSoalIdx = belumTampilIndices[Math.floor(Math.random() * belumTampilIndices.length)];
+        }
     }
 
     sedangUndian = true;
     setKunciSoundboard(true);
 
+    const btnJawaban = document.getElementById('btnJawaban');
+    if (btnJawaban) {
+        btnJawaban.disabled = true;
+        btnJawaban.classList.add('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
+        btnJawaban.classList.remove('bg-amber-500', 'hover:bg-amber-400', 'text-slate-900', 'shadow-[0_0_20px_rgba(245,158,11,0.4)]');
+    }
+
     const { speed, duration } = getSettings();
     soalAktif = globalSoal[targetSoalIdx];
-    kirimPerintah({ type: 'ACAK_SOAL', targetIdx: targetSoalIdx, speedMs: speed, durationMs: duration });
+    kirimPerintah({
+        type: 'ACAK_SOAL',
+        targetIdx: targetSoalIdx,
+        poolAcak: belumTampilIndices,
+        speedMs: speed,
+        durationMs: duration
+    });
     
     const btnSoal = document.getElementById('btnAcakSoal'); 
     const btnManualSoal = document.getElementById('btnManualSoal');
     const btnPapanSoal = document.getElementById('btnPapanSoal');
+    const btnToggleKandidatSoal = document.getElementById('btnToggleKandidatSoal');
 
     btnSoal.disabled = true; btnSoal.innerText = `Mengacak... (${duration/1000}s)`; 
     btnSoal.classList.add('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); btnSoal.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg');
     if (btnManualSoal) btnManualSoal.disabled = true;
     if (btnPapanSoal) btnPapanSoal.disabled = true;
+    if (btnToggleKandidatSoal) btnToggleKandidatSoal.disabled = true;
     
     setTimeout(() => { 
         sedangUndian = false;
@@ -805,14 +1099,17 @@ function mulaiAcakSoal() {
         btnSoal.classList.remove('bg-slate-600', 'text-slate-400', 'cursor-not-allowed'); btnSoal.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg'); 
         if (btnManualSoal) btnManualSoal.disabled = false;
         if (btnPapanSoal) btnPapanSoal.disabled = false;
+        if (btnToggleKandidatSoal) btnToggleKandidatSoal.disabled = false;
         aktifkanTombolJawaban();
 
         if (!soalSudahTampil.includes(targetSoalIdx)) {
             soalSudahTampil.push(targetSoalIdx);
             localStorage.setItem('tajwid_soal_tampil', JSON.stringify(soalSudahTampil));
-            populateDropdowns();
         }
-    }, duration);
+        kandidatUndianSoal = kandidatUndianSoal.filter(idx => idx !== targetSoalIdx);
+        simpanKandidatSoal();
+        populateDropdowns();
+    }, duration + 1350);
 }
 
 function tampilSoalManual() {
@@ -833,8 +1130,10 @@ function tampilSoalManual() {
     if (!soalSudahTampil.includes(targetSoalIdx)) {
         soalSudahTampil.push(targetSoalIdx);
         localStorage.setItem('tajwid_soal_tampil', JSON.stringify(soalSudahTampil));
-        populateDropdowns();
     }
+    kandidatUndianSoal = kandidatUndianSoal.filter(idx => idx !== targetSoalIdx);
+    simpanKandidatSoal();
+    populateDropdowns();
 }
 
 function bukaJawaban() {
